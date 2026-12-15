@@ -30,6 +30,7 @@ import com.core.engine.EnginePlayerOrientation;
 import com.core.engine.EngineUiText;
 import com.core.engine.EngineStartupOverlay;
 import com.core.engine.EngineSurfaceReadyProbe;
+import com.core.engine.FrameRateLimiter;
 import com.core.engine.LaunchContract;
 import com.core.engine.R;
 
@@ -72,6 +73,7 @@ public final class FvpActivity extends AppCompatActivity implements
     private boolean windowFocused;
     private long surfaceGeneration;
     private long lastFrameNs = 0L;
+    private final FrameRateLimiter frameRateLimiter = new FrameRateLimiter();
 
     private String gameRoot;
     private String nls;
@@ -336,6 +338,7 @@ public final class FvpActivity extends AppCompatActivity implements
         if (!running && handle != 0L && surfaceReady) {
             running = true;
             lastFrameNs = 0L;
+            frameRateLimiter.reset();
             Choreographer.getInstance().postFrameCallback(this);
         }
     }
@@ -350,6 +353,7 @@ public final class FvpActivity extends AppCompatActivity implements
         if (running) {
             running = false;
             lastFrameNs = 0L;
+            frameRateLimiter.reset();
             Choreographer.getInstance().removeFrameCallback(this);
         }
     }
@@ -357,6 +361,10 @@ public final class FvpActivity extends AppCompatActivity implements
     @Override
     public void doFrame(long frameTimeNanos) {
         if (!running || handle == 0L || !surfaceReady) {
+            return;
+        }
+        if (!frameRateLimiter.shouldRender(frameTimeNanos)) {
+            Choreographer.getInstance().postFrameCallback(this);
             return;
         }
         if (lastFrameNs == 0L) {

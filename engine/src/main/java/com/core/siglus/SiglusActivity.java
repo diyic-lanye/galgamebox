@@ -42,6 +42,7 @@ import com.core.engine.EnginePlayerOrientation;
 import com.core.engine.EnginePrefs;
 import com.core.engine.EngineStartupOverlay;
 import com.core.engine.EngineSurfaceReadyProbe;
+import com.core.engine.FrameRateLimiter;
 import com.core.engine.R;
 import com.core.engine.EngineUiText;
 import com.core.engine.LaunchContract;
@@ -115,6 +116,7 @@ public final class SiglusActivity extends AppCompatActivity implements
     private boolean running = false;
     private volatile boolean surfaceReady = false;
     private long lastFrameNs = 0L;
+    private final FrameRateLimiter frameRateLimiter = new FrameRateLimiter();
     private boolean imeVisible = false;
 
     private String gameRoot;
@@ -734,6 +736,7 @@ public final class SiglusActivity extends AppCompatActivity implements
         if (!running && canStep()) {
             running = true;
             lastFrameNs = 0L;
+            frameRateLimiter.reset();
             Choreographer.getInstance().postFrameCallback(this);
         }
     }
@@ -747,6 +750,7 @@ public final class SiglusActivity extends AppCompatActivity implements
         if (running) {
             running = false;
             lastFrameNs = 0L;
+            frameRateLimiter.reset();
             Choreographer.getInstance().removeFrameCallback(this);
         }
     }
@@ -764,6 +768,10 @@ public final class SiglusActivity extends AppCompatActivity implements
         }
         if (graphicsProxy != null && graphicsProxy.hasFailed()) {
             pausePresentation(graphicsProxy);
+            return;
+        }
+        if (!frameRateLimiter.shouldRender(frameTimeNanos)) {
+            Choreographer.getInstance().postFrameCallback(this);
             return;
         }
         if (lastFrameNs == 0L) {

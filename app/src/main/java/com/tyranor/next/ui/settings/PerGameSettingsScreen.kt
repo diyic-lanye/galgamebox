@@ -271,7 +271,16 @@ private fun PerGameSettingsView(
     var krFont by remember(gid) { mutableStateOf(PerGameSettingsStore.strFrom(overrideBlob, PerGameSettingsStore.F_DEFAULT_FONT)) }
     var krForceFont by remember(gid) { mutableStateOf(PerGameSettingsStore.boolFrom(overrideBlob, PerGameSettingsStore.F_FORCE_DEFAULT_FONT)) }
     val krRender = PerGameSettingsStore.KR_FIELDS.associateWith { field ->
-        remember(gid, field) { mutableStateOf(PerGameSettingsStore.strFrom(overrideBlob, field)) }
+        remember(gid, field) {
+            val raw = PerGameSettingsStore.strFrom(overrideBlob, field)
+            mutableStateOf(
+                if (field == PerGameSettingsStore.F_FPS_LIMIT && raw != null) {
+                    EngineSettingsStore.normalizeKrFpsLimit(raw)
+                } else {
+                    raw
+                },
+            )
+        }
     }
 
     var artKernel by remember(gid) { mutableStateOf(PerGameSettingsStore.strFrom(overrideBlob, PerGameSettingsStore.F_ART_KERNEL)) }

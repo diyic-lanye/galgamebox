@@ -40,6 +40,7 @@ import com.core.engine.EngineSessionRegistry;
 import com.core.engine.EngineStartupOverlay;
 import com.core.engine.EngineSurfaceReadyProbe;
 import com.core.engine.EngineThemeColors;
+import com.core.engine.FrameRateLimiter;
 import com.core.engine.EngineUiText;
 import com.core.engine.LaunchContract;
 import com.core.engine.R;
@@ -76,6 +77,7 @@ public final class EthornellActivity extends AppCompatActivity implements Surfac
     private long generation, attachedGeneration;
     private int surfaceWidth, surfaceHeight;
     private boolean resumed, destroyed, frameScheduled, processVerified;
+    private final FrameRateLimiter frameRateLimiter = new FrameRateLimiter();
     private final Set<Integer> mouseButtons = new HashSet<>();
     private AudioManager audio;
     private AudioFocusRequest focusRequest;
@@ -435,6 +437,7 @@ public final class EthornellActivity extends AppCompatActivity implements Surfac
     @Override public void doFrame(long timeNs) {
         frameScheduled = false;
         if (!resumed || destroyed || attachedGeneration == 0 || session == null) return;
+        if (!frameRateLimiter.shouldRender(timeNs)) { scheduleFrame(); return; }
         session.frame(timeNs, attachedGeneration);
         scheduleFrame();
     }
@@ -443,7 +446,7 @@ public final class EthornellActivity extends AppCompatActivity implements Surfac
             frameScheduled = true; Choreographer.getInstance().postFrameCallback(this);
         }
     }
-    private void stopFrames() { Choreographer.getInstance().removeFrameCallback(this); frameScheduled = false; }
+    private void stopFrames() { Choreographer.getInstance().removeFrameCallback(this); frameScheduled = false; frameRateLimiter.reset(); }
     private boolean touch(MotionEvent event) {
         if (input == null) return false;
         // Physical mouse buttons and AXIS_VSCROLL retain their own route and button-state tracking.

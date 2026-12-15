@@ -85,8 +85,7 @@ internal fun krTexSizeOptions(): List<Pair<String, String>> =
 
 @Composable
 internal fun krFpsOptions(): List<Pair<String, String>> =
-    listOf("" to stringResource(R.string.engine_option_engine_default)) +
-        listOf(60, 45, 30, 15).map { it.toString() to it.toString() }
+    EngineSettingsStore.KR_FPS_LIMIT_VALUES.map { it to it }
 
 internal fun onsSharpnessOptions(): List<Pair<String, String>> =
     listOf("1" to "1.0", "2" to "2.0", "3" to "3.0", "4" to "4.0", "5" to "5.0")

@@ -26,6 +26,7 @@ import com.core.engine.EngineSessionRegistry;
 import com.core.engine.EngineStartupOverlay;
 import com.core.engine.EngineThemeColors;
 import com.core.engine.EngineUiText;
+import com.core.engine.FrameRateLimiter;
 import com.core.engine.LaunchContract;
 import com.core.engine.R;
 import com.core.input.InputRemapController;
@@ -64,6 +65,7 @@ public final class SenaActivity extends AppCompatActivity implements Choreograph
     private boolean running;
     private boolean debug;
     private long lastFrameNanos;
+    private final FrameRateLimiter frameRateLimiter = new FrameRateLimiter();
     private float pendingMs;
     private long lastBackMs;
     private long lastFrameGeneration;
@@ -273,6 +275,7 @@ public final class SenaActivity extends AppCompatActivity implements Choreograph
         Log.i(TAG, "resume audio=" + audio);
         running = true;
         lastFrameNanos = 0L;
+        frameRateLimiter.reset();
         frameWatchStartedNanos = 0L;
         frameWarningLogged = false;
         pendingMs = 0f;
@@ -332,6 +335,10 @@ public final class SenaActivity extends AppCompatActivity implements Choreograph
     @Override
     public void doFrame(long frameTimeNanos) {
         if (!running || handle == 0) return;
+        if (!frameRateLimiter.shouldRender(frameTimeNanos)) {
+            Choreographer.getInstance().postFrameCallback(this);
+            return;
+        }
         long elapsedNanos = lastFrameNanos == 0L ? 0L : Math.max(0L, frameTimeNanos - lastFrameNanos);
         lastFrameNanos = frameTimeNanos;
         pendingMs += Math.min(elapsedNanos / 1_000_000f, MAX_STEP_MS);

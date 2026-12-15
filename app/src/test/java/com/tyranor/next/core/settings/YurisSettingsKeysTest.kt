@@ -47,7 +47,7 @@ class YurisSettingsKeysTest {
     @Test
     fun defaultsMatchFrozenContract() {
         val d = EngineSettingsStore.Yuris()
-        assertEquals(60, d.fps)
+        assertEquals(35, d.fps)
         assertEquals("wgpu", d.backend)
         assertEquals("auto", d.gpuBackend)
         assertEquals("auto", d.movieBackend)
@@ -96,9 +96,9 @@ class YurisSettingsKeysTest {
         assertEquals("loose", EngineSettingsStore.normalizeYurisCompatMode("loose"))
         assertEquals("auto", EngineSettingsStore.normalizeYurisCompatMode("hard"))
         assertEquals(120, EngineSettingsStore.normalizeYurisFps(120))
-        assertEquals(60, EngineSettingsStore.normalizeYurisFps(0))
-        assertEquals(60, EngineSettingsStore.normalizeYurisFps(20))
-        assertEquals(60, EngineSettingsStore.normalizeYurisFps(null))
+        assertEquals(35, EngineSettingsStore.normalizeYurisFps(0))
+        assertEquals(35, EngineSettingsStore.normalizeYurisFps(20))
+        assertEquals(35, EngineSettingsStore.normalizeYurisFps(null))
         assertEquals("", EngineSettingsStore.normalizeYurisPath("   "))
         assertEquals("/sdcard/fonts/a.ttf", EngineSettingsStore.normalizeYurisPath("  /sdcard/fonts/a.ttf  "))
         val max = EngineSettingsStore.YURIS_FONT_MAX_LENGTH

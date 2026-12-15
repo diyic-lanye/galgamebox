@@ -445,7 +445,12 @@ object EngineSettingsStore {
     const val EASYRPG_RESOLUTION_ORIGINAL = "original"
     val EASYRPG_RESOLUTIONS: Set<String> = linkedSetOf(EASYRPG_RESOLUTION_ORIGINAL, "widescreen", "ultrawide")
 
-    const val EASYRPG_FPS_LIMIT_DEFAULT = 60
+    const val KR_FPS_LIMIT_DEFAULT = "35"
+    val KR_FPS_LIMIT_VALUES: Set<String> = linkedSetOf("35", "60", "45", "30", "15")
+    fun normalizeKrFpsLimit(v: String?): String =
+        v?.trim()?.takeIf { it in KR_FPS_LIMIT_VALUES } ?: KR_FPS_LIMIT_DEFAULT
+
+    const val EASYRPG_FPS_LIMIT_DEFAULT = 35
     val EASYRPG_FPS_LIMIT_RANGE: IntRange = 0..240
 
     const val EASYRPG_VOLUME_DEFAULT = 100
@@ -479,7 +484,7 @@ object EngineSettingsStore {
     val YURIS_COMPAT_MODES: Set<String> =
         linkedSetOf(YURIS_COMPAT_AUTO, YURIS_COMPAT_STRICT, YURIS_COMPAT_LOOSE)
 
-    const val YURIS_FPS_DEFAULT = 60
+    const val YURIS_FPS_DEFAULT = 35
     val YURIS_FPS_RANGE: IntRange = 30..120
     const val YURIS_FONT_MAX_LENGTH = 4096
 
@@ -766,7 +771,7 @@ object EngineSettingsStore {
     fun setKrOglMaxTexsize(c: Context, v: String) = setKrPref(c, KEY_KR_OGL_MAX_TEXSIZE, v)
     fun getKrOglAccurateRender(c: Context): String = when (krPref(c, KEY_KR_OGL_ACCURATE_RENDER)) { "1", "true" -> "1"; "0", "false" -> "0"; else -> "" }
     fun setKrOglAccurateRender(c: Context, v: String) = setKrPref(c, KEY_KR_OGL_ACCURATE_RENDER, v)
-    fun getKrFpsLimit(c: Context): String { val v = krPref(c, KEY_KR_FPS_LIMIT); return if (v in setOf("60", "45", "30", "15")) v else "" }
+    fun getKrFpsLimit(c: Context): String = normalizeKrFpsLimit(krPref(c, KEY_KR_FPS_LIMIT))
     fun setKrFpsLimit(c: Context, v: String) = setKrPref(c, KEY_KR_FPS_LIMIT, v)
     fun getKrVCursorScale(c: Context): String {
         val v = krPref(c, KEY_KR_VCURSOR_SCALE).trim()
@@ -809,7 +814,21 @@ object EngineSettingsStore {
     fun setKrMenuHandlerOpa(c: Context, v: String) { val t = v.trim(); if (t.isEmpty() || t in KR_MENU_HANDLER_OPAS) setKrPref(c, KEY_KR_MENU_HANDLER_OPA, t) }
 
     /** 组装 krkr_engine_prefs JSON：{<引擎键>:{v, s}}。overrideGetter 返回某偏好的单游戏覆盖（null=跟随全局）。 */
-    fun buildKrEnginePrefsJson(c: Context, overrideGetter: (KrRenderPref) -> String? = { null }): String {
+    fun buildKrEnginePrefsJson(c: Context, overrideGetter: (KrRenderPref) -> String? = { null }): String =
+        buildKrEnginePrefsJson(
+            globalGetter = { key -> prefs(c).getString(key, null) },
+            overrideGetter = overrideGetter,
+        )
+
+    /**
+     * Pure-data overload for JVM tests. [globalGetter] returns the raw app preference value
+     * (null/empty means unset); [overrideGetter] returns the per-game override (null means
+     * follow global, empty was the legacy "engine default" marker).
+     */
+    internal fun buildKrEnginePrefsJson(
+        globalGetter: (String) -> String?,
+        overrideGetter: (KrRenderPref) -> String? = { null },
+    ): String {
         val json = JSONObject()
         KrRenderPrefs.ALL.forEach { pref ->
             val key = pref.globalKey
@@ -821,12 +840,14 @@ object EngineSettingsStore {
                     if (it.isEmpty()) it else normalizeVcursorScale(it)
                 }
                 KEY_KR_MENU_HANDLER_OPA -> override?.let { if (it.isEmpty() || it in KR_MENU_HANDLER_OPAS) it else null }
+                // FPS 上限固定为 35 档：旧的空串「引擎默认」也按 35 下发，避免内核回退到 60。
+                KEY_KR_FPS_LIMIT -> override?.let(::normalizeKrFpsLimit)
                 // 布尔开关没有「引擎默认」语义：存量 "" 是旧版「跟随全局」的写法，按 null
                 // （跟随全局）处理，避免游戏级空值删项压过全局 XML 的当前值（PR #155 审查）
                 KEY_KR_OGL_ACCURATE_RENDER -> override?.takeIf { it.isNotEmpty() }
                 else -> override
             }
-            val globalRaw = prefs(c).getString(key, null).orEmpty().trim()
+            val globalRaw = globalGetter(key).orEmpty().trim()
             val normalizedGlobal = normalizeVcursorScale(globalRaw)
             val sanitizedGlobal = when (key) {
                 KEY_KR_VCURSOR_SCALE -> when {
@@ -835,7 +856,8 @@ object EngineSettingsStore {
                     else -> ""
                 }
                 KEY_KR_MENU_HANDLER_OPA -> if (globalRaw in KR_MENU_HANDLER_OPAS) globalRaw else ""
-                else -> prefs(c).getString(key, null).orEmpty()
+                KEY_KR_FPS_LIMIT -> normalizeKrFpsLimit(globalRaw)
+                else -> globalGetter(key).orEmpty()
             }
             val rawValue = sanitizedOverride ?: sanitizedGlobal
             // 虚拟鼠标：prefs 存 "0.01".."1.50"（两位小数），引擎需浮点字符串，去尾零与 Ty 一致

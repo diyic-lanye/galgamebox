@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- 将内置帧循环宿主 FVP、Siglus、Ethornell / BGI、Sena / SoftPAL 与 Framebuffer（RealLive / AVG32 / UK2）的平均帧率上限设为约 35 FPS：新增共享 `FrameRateLimiter`，并在暂停、恢复、Surface 重建时重置节拍。KiriKiri（仅 Kirikiroid2 内核）的 FPS 限制默认改为 35（可选 60 / 45 / 30 / 15），EasyRPG 与 YU-RIS 的默认帧率上限也改为 35。其他内置宿主（ONS、XSystem35 / 4、SystemNNN、网页宿主、Artemis、CMVS）、全部外置模块、模拟器与 Winlator 路径仍不在该上限内。新增 `FrameRateLimiterTest` 与 `KrEnginePrefsFpsTest`，覆盖 60/120/144 Hz 下的长期平均、重置、长间隔不突发，以及空/旧版 FPS 偏好按 35 下发的行为。
+
 - 修复 Artemis 官方内核对 PFS 封包游戏启动失败、提示找不到 brandlogo 或标题前黑屏的问题：基础补丁在系统启动文件与视频之外，还会解出 `script/`、`system/` 下的 `.ast` 脚本以及 `pc/` 下的 png/jpg/jpeg/bmp/webp 图片；补丁成功后写入版本标记，旧版补丁目录升级后会再补一次，已有松散脚本/图片不会被覆盖。`postProcess` 仅处理真正的 system.ini 与 system/table/list_windows*.tbl，避免把新解出的脚本或图片误改名/误改写。新增 `ArtemisPfsUnpackerTest` 覆盖自动触发、启动资源筛选、重命名后处理、已有资源保护与加密条目解包。
 
 - RPG Maker MV / MZ 的默认引擎版本由 `Tyranor-2.3.4` 改为 `TynMV-0.2` / `TynMZ-0.2`：未设置过版本或存值非法时按新默认启动（由独立 rpgmaker 运行时承载），已在设置中保存过版本的选择保持不变；单游戏未覆盖时跟随全局新默认。

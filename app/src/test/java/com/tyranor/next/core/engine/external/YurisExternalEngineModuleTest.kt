@@ -63,7 +63,7 @@ class YurisExternalEngineModuleTest {
             ),
             json.keys().asSequence().toSet(),
         )
-        assertEquals(60, json.getInt("fps"))
+        assertEquals(35, json.getInt("fps"))
         assertEquals("wgpu", json.getString("backend"))
         assertEquals("auto", json.getString("gpu_backend"))
         assertEquals("auto", json.getString("movie_backend"))
@@ -141,7 +141,7 @@ class YurisExternalEngineModuleTest {
                 ),
             ),
         )
-        assertEquals(60, clamped.getInt("fps"))
+        assertEquals(35, clamped.getInt("fps"))
         assertEquals("wgpu", clamped.getString("backend"))
         assertEquals("auto", clamped.getString("gpu_backend"))
         assertEquals("ffmpeg", clamped.getString("movie_backend"))

@@ -35,6 +35,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.core.engine.EnginePlayerOrientation;
 import com.core.engine.EngineUiText;
+import com.core.engine.FrameRateLimiter;
 import com.core.engine.EngineStartupOverlay;
 import com.core.engine.LaunchContract;
 import com.core.engine.R;
@@ -103,6 +104,7 @@ public final class FramebufferGameActivity extends AppCompatActivity
     private boolean skipping = false;
     private boolean imeVisible = false;
     private long lastFrameNs = 0L;
+    private final FrameRateLimiter frameRateLimiter = new FrameRateLimiter();
     private long lastBackMs = 0L;
 
     // 滤镜路径状态：filterMode 是启动期一次性决定，filterActive 可因失败回退翻转为 false。
@@ -682,6 +684,7 @@ public final class FramebufferGameActivity extends AppCompatActivity
         if (!running && resumed && handle != 0L) {
             running = true;
             lastFrameNs = 0L;
+            frameRateLimiter.reset();
             Choreographer.getInstance().postFrameCallback(this);
         }
     }
@@ -690,6 +693,7 @@ public final class FramebufferGameActivity extends AppCompatActivity
         if (running) {
             running = false;
             lastFrameNs = 0L;
+            frameRateLimiter.reset();
             Choreographer.getInstance().removeFrameCallback(this);
         }
     }
@@ -698,6 +702,10 @@ public final class FramebufferGameActivity extends AppCompatActivity
     public void doFrame(long frameTimeNanos) {
         // 每帧自校验（对照 Siglus canStep）：门禁缺口导致的滞留回调在此自然终止。
         if (!running || !resumed || handle == 0L) {
+            return;
+        }
+        if (!frameRateLimiter.shouldRender(frameTimeNanos)) {
+            Choreographer.getInstance().postFrameCallback(this);
             return;
         }
         if (lastFrameNs == 0L) {

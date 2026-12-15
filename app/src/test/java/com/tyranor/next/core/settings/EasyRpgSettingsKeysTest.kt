@@ -44,7 +44,7 @@ class EasyRpgSettingsKeysTest {
         assertEquals("original", d.gameResolution)
         assertFalse(d.stretch)
         assertTrue(d.vsync)
-        assertEquals(60, d.fpsLimit)
+        assertEquals(35, d.fpsLimit)
         assertFalse(d.showFps)
         assertFalse(d.disableAudio)
         assertEquals(100, d.musicVolume)
@@ -80,9 +80,9 @@ class EasyRpgSettingsKeysTest {
 
         assertEquals(0, EngineSettingsStore.normalizeEasyRpgFpsLimit(0))
         assertEquals(240, EngineSettingsStore.normalizeEasyRpgFpsLimit(240))
-        assertEquals(60, EngineSettingsStore.normalizeEasyRpgFpsLimit(-1))
-        assertEquals(60, EngineSettingsStore.normalizeEasyRpgFpsLimit(241))
-        assertEquals(60, EngineSettingsStore.normalizeEasyRpgFpsLimit(null))
+        assertEquals(35, EngineSettingsStore.normalizeEasyRpgFpsLimit(-1))
+        assertEquals(35, EngineSettingsStore.normalizeEasyRpgFpsLimit(241))
+        assertEquals(35, EngineSettingsStore.normalizeEasyRpgFpsLimit(null))
 
         assertEquals(0, EngineSettingsStore.normalizeEasyRpgVolume(0))
         assertEquals(100, EngineSettingsStore.normalizeEasyRpgVolume(100))

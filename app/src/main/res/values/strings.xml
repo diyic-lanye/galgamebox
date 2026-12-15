@@ -1182,7 +1182,7 @@
     <string name="engine_settings_yuris_card_display">画面与性能</string>
     <string name="engine_settings_yuris_fps">帧率上限</string>
     <string name="engine_settings_yuris_fps_value">%1$d FPS</string>
-    <string name="engine_settings_yuris_fps_hint">30 到 120 之间的整数（默认 60）。</string>
+    <string name="engine_settings_yuris_fps_hint">30 到 120 之间的整数（默认 35）。</string>
     <string name="engine_settings_yuris_backend">渲染后端</string>
     <string name="engine_settings_yuris_gpu_backend">GPU 接口</string>
     <string name="engine_settings_yuris_gpu_gles">GLES</string>
@@ -1241,7 +1241,7 @@
     <string name="engine_settings_easyrpg_fps_limit">帧率上限</string>
     <string name="engine_settings_easyrpg_fps_unlimited">无限制</string>
     <string name="engine_settings_easyrpg_fps_value">%1$d FPS</string>
-    <string name="engine_settings_easyrpg_fps_limit_hint">输入 0 到 240 之间的整数（0 表示不限制帧率，默认 60）。</string>
+    <string name="engine_settings_easyrpg_fps_limit_hint">输入 0 到 240 之间的整数（0 表示不限制帧率，默认 35）。</string>
     <string name="engine_settings_easyrpg_show_fps">显示帧率计数器</string>
     <string name="engine_settings_easyrpg_card_audio">音频</string>
     <string name="engine_settings_easyrpg_disable_audio">禁用音频</string>

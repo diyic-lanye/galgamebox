@@ -1182,7 +1182,7 @@
     <string name="engine_settings_yuris_card_display">画面とパフォーマンス</string>
     <string name="engine_settings_yuris_fps">フレームレート上限</string>
     <string name="engine_settings_yuris_fps_value">%1$d FPS</string>
-    <string name="engine_settings_yuris_fps_hint">30〜120 の整数（既定 60）。</string>
+    <string name="engine_settings_yuris_fps_hint">30〜120 の整数（既定 35）。</string>
     <string name="engine_settings_yuris_backend">レンダリングバックエンド</string>
     <string name="engine_settings_yuris_gpu_backend">GPU インターフェース</string>
     <string name="engine_settings_yuris_gpu_gles">GLES</string>
@@ -1241,7 +1241,7 @@
     <string name="engine_settings_easyrpg_fps_limit">FPS 上限</string>
     <string name="engine_settings_easyrpg_fps_unlimited">無制限</string>
     <string name="engine_settings_easyrpg_fps_value">%1$d FPS</string>
-    <string name="engine_settings_easyrpg_fps_limit_hint">0〜240 の整数を入力してください（0 で無制限、既定は 60）。</string>
+    <string name="engine_settings_easyrpg_fps_limit_hint">0〜240 の整数を入力してください（0 で無制限、既定は 35）。</string>
     <string name="engine_settings_easyrpg_show_fps">FPS カウンターを表示</string>
     <string name="engine_settings_easyrpg_card_audio">オーディオ</string>
     <string name="engine_settings_easyrpg_disable_audio">オーディオを無効にする</string>

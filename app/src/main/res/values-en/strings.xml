@@ -1182,7 +1182,7 @@
     <string name="engine_settings_yuris_card_display">Display &amp; performance</string>
     <string name="engine_settings_yuris_fps">Frame rate limit</string>
     <string name="engine_settings_yuris_fps_value">%1$d FPS</string>
-    <string name="engine_settings_yuris_fps_hint">An integer from 30 to 120 (default 60).</string>
+    <string name="engine_settings_yuris_fps_hint">An integer from 30 to 120 (default 35).</string>
     <string name="engine_settings_yuris_backend">Rendering backend</string>
     <string name="engine_settings_yuris_gpu_backend">GPU interface</string>
     <string name="engine_settings_yuris_gpu_gles">GLES</string>
@@ -1241,7 +1241,7 @@
     <string name="engine_settings_easyrpg_fps_limit">FPS limit</string>
     <string name="engine_settings_easyrpg_fps_unlimited">Unlimited</string>
     <string name="engine_settings_easyrpg_fps_value">%1$d FPS</string>
-    <string name="engine_settings_easyrpg_fps_limit_hint">Enter an integer between 0 and 240 (0 for unlimited, default 60).</string>
+    <string name="engine_settings_easyrpg_fps_limit_hint">Enter an integer between 0 and 240 (0 for unlimited, default 35).</string>
     <string name="engine_settings_easyrpg_show_fps">Show FPS counter</string>
     <string name="engine_settings_easyrpg_card_audio">Audio</string>
     <string name="engine_settings_easyrpg_disable_audio">Disable audio</string>
