@@ -15,9 +15,9 @@ import kotlin.text.Charsets.UTF_8
 /**
  * Artemis base patcher for titles whose required startup files are packed in .pfs archives.
  *
- * Some Artemis games ship without loose Android startup files. The native engine expects a few
- * bootstrap entries such as system.ini and the BOOT script to exist on disk, so we extract only
- * those small required entries and let the engine continue streaming the rest from the archive.
+ * Some Artemis games ship without loose Android startup files. The native engine expects
+ * system.ini, the BOOT script, startup .ast scripts and pc/ images to exist on disk before
+ * streaming the rest from the archive; this unpacker extracts those bootstrap entries.
  */
 object ArtemisPfsUnpacker {
     private const val TAG = "ArtemisPfsUnpacker"
@@ -32,6 +32,15 @@ object ArtemisPfsUnpacker {
     private const val MAX_TOTAL_BYTES = 8L * 1024 * 1024 * 1024
     private const val MAX_ENTRY_COUNT = 10_000
     private const val MAX_NAME_BYTES = 4096
+    private const val ARTEMIS_PATCH_MARKER = ".tyranor-artemis-patch"
+    private const val ARTEMIS_PATCH_REVISION = "2"
+    private val ARTEMIS_PC_IMAGE_SUFFIXES = listOf(
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".bmp",
+        ".webp",
+    )
 
     /** 流式解包缓冲：大视频不再整块进内存，避免 OOM。 */
     private const val COPY_BUFFER_BYTES = 1 * 1024 * 1024
@@ -72,6 +81,11 @@ object ArtemisPfsUnpacker {
         if (!dir.isDirectory) return false
         val pfsFiles = listPfsFiles(dir)
         if (pfsFiles.isEmpty()) return false
+        val patchCurrent = runCatching {
+            val marker = File(dir, ARTEMIS_PATCH_MARKER)
+            marker.isFile && marker.readText().trim() == ARTEMIS_PATCH_REVISION
+        }.getOrDefault(false)
+        if (!patchCurrent) return true
         val systemIni = File(dir, "system.ini")
         if (!systemIni.isFile) return true
         return hasMissingStartupFile(dir, systemIni)
@@ -91,6 +105,7 @@ object ArtemisPfsUnpacker {
             }
             ensureSystemIni(dir)
             ensureBootFileAvailable(dir)
+            writePatchMarker(dir)
             true
         } catch (error: Exception) {
             logWarn("apply base patch failed root=$rootPath", error)
@@ -279,6 +294,8 @@ object ArtemisPfsUnpacker {
                     continue
                 }
                 val target = safeTarget(gameDir, relPath) ?: continue
+                // 补丁只补齐新增的松散启动资源；已有松散文件可能是汉化/热修复，不能覆盖。
+                if (isArtemisLooseAsset(relPath) && target.isFile) continue
                 val writtenBytes = writeEntryStream(raf, offset, dataLen, key, encryptedData, target) ?: continue
                 written += writtenBytes
                 entries++
@@ -293,6 +310,8 @@ object ArtemisPfsUnpacker {
         val lower = relPath.lowercase(Locale.ROOT)
         if (lower == "system.ini") return true
         if (isArtemisStartupSystemFile(lower)) return true
+        if (isArtemisLooseScript(lower)) return true
+        if (isArtemisPcImage(lower)) return true
         if (!lower.contains("movie")) return false
         return lower.endsWith(".dat") || lower.endsWith(".mp4") || lower.endsWith(".ogv") ||
             lower.endsWith(".wmv") || lower.endsWith(".mpg") || lower.endsWith(".webm")
@@ -309,6 +328,40 @@ object ArtemisPfsUnpacker {
             lowerRelPath.endsWith(".ini") ||
             lowerRelPath.endsWith(".json") ||
             lowerRelPath.endsWith(".txt")
+    }
+
+    /**
+     * 品牌画面脚本（如 script/brandlogo.ast）在官方内核启动早期由 callscript 读取，
+     * 此时尚未具备从 PFS 流式读取脚本的能力；不落盘会报“brandlogo 未找到”并停在黑屏。
+     */
+    private fun isArtemisLooseScript(lowerRelPath: String): Boolean {
+        if (lowerRelPath.contains("/../")) return false
+        return (lowerRelPath.startsWith("script/") || lowerRelPath.startsWith("system/")) &&
+            lowerRelPath.endsWith(".ast")
+    }
+
+    /**
+     * 官方内核启动、品牌画面和标题画面会把 pc/ 下的图片当作松散文件读取；
+     * 图片留在 PFS 里会导致停在黑屏（标题图缺失）。这里解出 pc/ 下的常见图片格式，
+     * 视频沿用既有 movie 解出规则。
+     */
+    private fun isArtemisPcImage(lowerRelPath: String): Boolean {
+        if (!lowerRelPath.startsWith("pc/")) return false
+        if (lowerRelPath.contains("/../")) return false
+        return ARTEMIS_PC_IMAGE_SUFFIXES.any { lowerRelPath.endsWith(it) }
+    }
+
+    private fun isArtemisLooseAsset(relPath: String): Boolean {
+        val lower = relPath.lowercase(Locale.ROOT)
+        return isArtemisLooseScript(lower) || isArtemisPcImage(lower)
+    }
+
+    private fun writePatchMarker(dir: File) {
+        runCatching {
+            File(dir, ARTEMIS_PATCH_MARKER).writeText(ARTEMIS_PATCH_REVISION, Charsets.UTF_8)
+        }.onFailure {
+            logWarn("write Artemis patch marker failed root=${dir.path}", it)
+        }
     }
 
     /**
@@ -375,10 +428,12 @@ object ArtemisPfsUnpacker {
 
     private fun postProcessEntry(target: File, relPath: String, rewriteWindowsEnv: Boolean) {
         val lower = relPath.lowercase(Locale.ROOT)
+        val name = lower.substringAfterLast('/')
         when {
-            lower.contains("system.ini") -> patchSystemIni(target)
-            lower.contains("list_windows") -> renameListWindows(target)
-            rewriteWindowsEnv && (lower.contains("system.lua") || lower.contains("init.lua")) ->
+            name == "system.ini" -> patchSystemIni(target)
+            lower.startsWith("system/") && name.startsWith("list_windows") && name.endsWith(".tbl") ->
+                renameListWindows(target)
+            rewriteWindowsEnv && (name == "system.lua" || name == "init.lua") ->
                 forceGameOsWindows(target)
         }
     }
