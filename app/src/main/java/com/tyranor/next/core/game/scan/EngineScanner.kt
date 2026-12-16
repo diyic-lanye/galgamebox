@@ -298,16 +298,25 @@ object EngineScanner {
             },
             launchFile = if (
                 previous.engine != current.engine &&
-                current.engine == EngineType.KIRIKIRI_WINLATOR &&
+                requiresWindowsExe(current.engine) &&
                 previous.launchFile?.trim()?.lowercase(Locale.ROOT)?.endsWith(".exe") != true
             ) {
-                // 从原生 Kirikiri 重扫到 Winlator 路线后，旧的 xp3/tjs 入口对 exe 选择没有意义。
+                // 从其它引擎重扫到 Winlator exe 路线后，旧的 xp3/tjs/html 入口对 exe 选择没有意义。
                 null
             } else {
                 previous.launchFile
             },
             openTime = previous.openTime,
         )
+    }
+
+    private fun requiresWindowsExe(engine: EngineType): Boolean = when (engine) {
+        EngineType.CATSYSTEM2,
+        EngineType.KIRIKIRI_WINLATOR,
+        EngineType.UNITY,
+        EngineType.PC,
+        -> true
+        else -> false
     }
 
     /** 运行时绑定条目包含保留最后已知模块包名的内置 SystemNNN 回退。 */
@@ -1771,6 +1780,9 @@ object EngineScanner {
         }
         // Minori：与 AGE 同理，先算出结果作为网页类判定的护栏（汉化版常附带网页说明），最终返回仍排在所有既有引擎之后。
         val isMinori = MinoriPazProbe.isValidMinoriDirectory(minoriCorePazNodes, headOf, sizeOf, lengthUpTo)
+        // Unity PC 构建：根目录 UnityPlayer.dll、可启动 exe，并有 IL2CPP 的 GameAssembly.dll 或 Mono/*_Data。
+        // 先算结果，避免游戏随附的网页说明/启动页把 Unity 误判为 WEB_OTHER；最终返回仍排在所有既有引擎之后。
+        val isUnity = hasUnityPlayerDll && hasRootExe && (hasGameAssemblyDll || hasUnityDataDir)
         // Flash 包装目录：根目录 index.html/htm + 叶子目录（无子目录）+ 唯一顶层 SWF。
         // 必须排在通用 hasIndex -> WEB_OTHER 之前，但不得覆盖 Tyrano/RPGM/VN/Node 等既有判定，
         // 也不得抢走其后才判定的 KRKR/ONS/XSYS4/AGE 或 PSP/Switch ROM：
@@ -1796,7 +1808,7 @@ object EngineScanner {
             val launchTarget = shiinaRioCatalog.launchTargetFor(shiinaRioTargetNames) ?: LAUNCH_TARGET_GAME_DIR
             return Detection(EngineType.SHIINARIO, 95, launchTarget, SHIINARIO_MODULE_ALIAS)
         }
-        if (hasIndex && !hasSystemNnnEntry && ageDetection == null && !isMinori) {
+        if (hasIndex && !hasSystemNnnEntry && ageDetection == null && !isMinori && !isUnity) {
             return Detection(EngineType.WEB_OTHER, 70, LAUNCH_TARGET_GAME_DIR)
         }
         if (xp3Files.isNotEmpty() || hasStartupTjs || hasConfigTjs) {
@@ -1881,17 +1893,20 @@ object EngineScanner {
         if (isMinori) {
             return Detection(EngineType.MINORI, 95, LAUNCH_TARGET_GAME_DIR, MINORI_MODULE_ALIAS)
         }
-        // Unity PC 构建：根目录 UnityPlayer.dll、可启动 exe，并有 IL2CPP 的 GameAssembly.dll 或 Mono/*_Data。
         // 排在所有既有引擎之后，避免误抢已知引擎；由外置 Winlator 承载（无内置 Unity 运行时）。
-        if (hasUnityPlayerDll && hasRootExe && (hasGameAssemblyDll || hasUnityDataDir)) {
+        if (isUnity) {
             return Detection(EngineType.UNITY, 92, LAUNCH_TARGET_GAME_DIR)
         }
         return UNKNOWN_DETECTION
     }
 
+    /** 与 PC/Unity 启动排序一致：整名安装器（inst、sdrt 序列）和崩溃处理程序不参与主程序判定。 */
+    private val ROOT_EXE_NON_MAIN_STEM_RE = Regex("""inst|sdrt[0-9]{4}(?:_x64|_win32)?|unitycrashhandler(?:32|64)?""")
+
     private fun isLaunchableRootExe(lowerName: String): Boolean {
         val stem = lowerName.removeSuffix(".exe")
-        return ROOT_EXE_NOISE_KEYWORDS.none { stem.contains(it) }
+        return ROOT_EXE_NOISE_KEYWORDS.none { stem.contains(it) } &&
+            !ROOT_EXE_NON_MAIN_STEM_RE.matches(stem)
     }
 
     /** UK2 `.MES` 头判定（读到内容时使用）。 */

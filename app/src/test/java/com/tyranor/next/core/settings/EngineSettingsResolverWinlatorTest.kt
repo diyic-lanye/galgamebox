@@ -237,6 +237,73 @@ class EngineSettingsResolverWinlatorTest {
     }
 
     @Test
+    fun unityNonXringGlobalModeOnlyDefaultsDxvk() {
+        val resolved = EngineSettingsResolver.resolveWinlatorSettings(
+            EngineSettingsStore.Winlator(),
+            JSONObject(),
+            engine = com.tyranor.next.core.engine.EngineType.UNITY,
+            xringO1 = false,
+        )
+
+        assertEquals("", resolved.graphicsDriver)
+        assertEquals(EngineSettingsStore.WINLATOR_DXWRAPPER_DXVK, resolved.dxwrapper)
+        assertEquals(false, resolved.save)
+    }
+
+    @Test
+    fun unityCustomModeUsesDefaultsForUntouchedFields() {
+        val json = JSONObject().apply {
+            put(PerGameSettingsStore.F_WINLATOR_MODE, PerGameSettingsStore.WINLATOR_MODE_CUSTOM)
+            put(PerGameSettingsStore.F_WINLATOR_SCREEN_SIZE, "1920x1080")
+        }
+        val resolved = EngineSettingsResolver.resolveWinlatorSettings(
+            EngineSettingsStore.Winlator(),
+            json,
+            engine = com.tyranor.next.core.engine.EngineType.UNITY,
+            xringO1 = true,
+        )
+
+        assertEquals("1920x1080", resolved.screenSize)
+        assertEquals(EngineSettingsStore.WINLATOR_GRAPHICS_VORTEK_ZINK, resolved.graphicsDriver)
+        assertEquals(EngineSettingsStore.WINLATOR_DXWRAPPER_DXVK, resolved.dxwrapper)
+        assertEquals(false, resolved.save)
+    }
+
+    @Test
+    fun unityCustomModeRespectsExplicitBlankGraphics() {
+        val json = JSONObject().apply {
+            put(PerGameSettingsStore.F_WINLATOR_MODE, PerGameSettingsStore.WINLATOR_MODE_CUSTOM)
+            put(PerGameSettingsStore.F_WINLATOR_GRAPHICS_DRIVER, "")
+        }
+        val resolved = EngineSettingsResolver.resolveWinlatorSettings(
+            EngineSettingsStore.Winlator(),
+            json,
+            engine = com.tyranor.next.core.engine.EngineType.UNITY,
+            xringO1 = true,
+        )
+
+        assertEquals("", resolved.graphicsDriver)
+        assertEquals(EngineSettingsStore.WINLATOR_DXWRAPPER_DXVK, resolved.dxwrapper)
+    }
+
+    @Test
+    fun unityCustomNullGraphicsIsTreatedAsUnset() {
+        val json = JSONObject().apply {
+            put(PerGameSettingsStore.F_WINLATOR_MODE, PerGameSettingsStore.WINLATOR_MODE_CUSTOM)
+            put(PerGameSettingsStore.F_WINLATOR_GRAPHICS_DRIVER, JSONObject.NULL)
+        }
+        val resolved = EngineSettingsResolver.resolveWinlatorSettings(
+            EngineSettingsStore.Winlator(),
+            json,
+            engine = com.tyranor.next.core.engine.EngineType.UNITY,
+            xringO1 = true,
+        )
+
+        assertEquals(EngineSettingsStore.WINLATOR_GRAPHICS_VORTEK_ZINK, resolved.graphicsDriver)
+        assertEquals(EngineSettingsStore.WINLATOR_DXWRAPPER_DXVK, resolved.dxwrapper)
+    }
+
+    @Test
     fun otherEnginesDoNotReceiveKirikiriDeviceDefaults() {
         val resolved = EngineSettingsResolver.resolveWinlatorSettings(
             EngineSettingsStore.Winlator(),

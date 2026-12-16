@@ -751,8 +751,8 @@ object PerGameSettingsStore {
      */
     fun toWinlatorOverride(json: JSONObject?): WinlatorOverride? {
         if (json == null) return null
-        fun boolOrNull(key: String): Boolean? = if (json.has(key)) json.optBoolean(key) else null
-        fun strOrNull(key: String): String? = if (json.has(key)) json.optString(key) else null
+        fun boolOrNull(key: String): Boolean? = overrideBool(json, key)
+        fun strOrNull(key: String): String? = overrideStr(json, key)
         val override = WinlatorOverride(
             // 旧数据的 "" 与 null 语义不同："" = 显式不下发该字段（1.61 的弹窗确认空值），
             // null = 未覆盖、继承全局。不能把空串归一成 null，否则升级后会改用全局容器。

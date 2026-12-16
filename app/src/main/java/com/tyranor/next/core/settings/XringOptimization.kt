@@ -12,7 +12,8 @@ import com.tyranor.next.core.engine.EngineType
  * 设备记录见 docs/Kirikiri-Winlator-XRING-验收.md 与 docs/Unity-Winlator-XRING-验收.md。
  * 这些默认值只在「跟随全局」模式，或自定义里未覆盖的空白字段上生效，且不借 save=true 写入共享容器；
  * 「跟随容器」和自定义里显式空值仍表示不下发，用户已有的非空值优先。Unity 在本机同样以
- * Vortek+Zink + DXVK 验证到标题，故在 XRING O1 上给 Unity 的图形驱动默认 Vortek+Zink、默认 DXVK。
+ * Vortek+Zink + DXVK 验证到标题，故在 XRING O1 上给 Unity 的图形驱动默认 Vortek+Zink、图形加速默认 DXVK；
+ * 其他设备只补 Unity 的 DXVK 默认，不补图形驱动。
  */
 object XringOptimization {
 
