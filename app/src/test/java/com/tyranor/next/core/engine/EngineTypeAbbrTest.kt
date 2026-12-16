@@ -21,6 +21,7 @@ class EngineTypeAbbrTest {
         assertEquals("ONS", EngineType.ONS.abbr)
         assertEquals("KR2", EngineType.KIRIKIRI.abbr)
         assertEquals("KRW", EngineType.KIRIKIRI_WINLATOR.abbr)
+        assertEquals("UNITY", EngineType.UNITY.abbr)
         assertEquals("CS2", EngineType.CATSYSTEM2.abbr)
         assertEquals("PSP", EngineType.PSP.abbr)
         assertEquals("AR", EngineType.ARTEMIS.abbr)

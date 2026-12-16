@@ -56,6 +56,7 @@
 | -------------------- | ------------------------------------------------------------------- | ---------------------------- |
 | Kirikiri / Kirikiri2 | `.xp3`、`startup.tjs`                                                | Kirikiroid2 / krkrsdl3 原生运行时 |
 | Kirikiri (Winlator) | 同时存在 `.xp3.sig` 与根目录 exe | 外置 Winlator（winlator-cn）；启动文件优先 ASCII 文件名的 exe（不保证识别原版，降低误选包装的概率），XRING O1 默认带 Vortek+Zink + WineD3D |
+| Unity | 根目录 `UnityPlayer.dll` + 可启动 exe，并有 `GameAssembly.dll` 或根目录 `*_Data` | 外置 Winlator（winlator-cn）；XRING O1 默认带 Vortek+Zink + DXVK |
 | ONScripter           | `nscript.dat`、`.nsa`                                                | ONScripter 原生运行时             |
 | Artemis              | `system.ini`、`.pfs`                                                 | Artemis 原生运行时                |
 | SiglusEngine         | `Gameexe.dat`/`Gameexe.ini`、`Scene.pck`（根或 `Data/`）                | Siglus 原生运行时（siglus_rs）      |

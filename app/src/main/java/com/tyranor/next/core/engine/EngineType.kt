@@ -10,6 +10,7 @@ package com.tyranor.next.core.engine
 enum class EngineType(val displayName: String, val abbr: String, val isManual: Boolean = false) {
     KIRIKIRI("Kirikiri", "KR2"),
     KIRIKIRI_WINLATOR("Kirikiri (Winlator)", "KRW"),
+    UNITY("Unity", "UNITY"),
     ONS("ONScripter", "ONS"),
     TYRANO("Tyrano", "TY"),
     RPGMAKER("RPG Maker", "RPGM"),

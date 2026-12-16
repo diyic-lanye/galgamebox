@@ -103,6 +103,7 @@ object EnginePluginBootstrap {
             EngineType.YURIS,
             EngineType.CATSYSTEM2,
             EngineType.KIRIKIRI_WINLATOR,
+            EngineType.UNITY,
             EngineType.PC,
             EngineType.ANDROID_APP,
             EngineType.RPGMAKER,

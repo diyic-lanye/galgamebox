@@ -36,7 +36,7 @@
 | System4（B 失败备选） | 二 | A：hook libxsystem4 的 EGL 导入 | ★★★☆ | 项目自有 fork 几乎不更新，锁版成本最低 |
 | Web（Tyrano/RPGM MV·MZ/VN/WebOther） | 维持原判 | 页内 JS 后端（另起炉灶） | 很高 | WebView 无纹理控制点，共用 GLES 链够不着 |
 | Ren'Py / RPGM RGSS / Ruffle | 维持原判 | — | 超出本仓库 | 第三方 APK，主 App 只有 intent 协议 |
-| YU-RIS / CatSystem2 / 新一代 Kirikiri (Winlator) / PC（Winlator）、PSP / Switch | 维持原判 | — | 超出本仓库 | 容器/模拟器内部，主 App 无帧控制点 |
+| YU-RIS / CatSystem2 / 新一代 Kirikiri / Unity (Winlator) / PC（Winlator）、PSP / Switch | 维持原判 | — | 超出本仓库 | 容器/模拟器内部，主 App 无帧控制点 |
 
 相对首轮评估的两处**降级修正**：ONScripter 由 ★★★★（hook libonsyuri）降至 ★★★——vendored SDL2 Java 层提供零 hook 的 B 路径；System35/System4 的"fork 源码级 ABI"备选被 B 路径取代（彻底消除重编诉求）。
 
@@ -88,7 +88,7 @@
 
 - **Web 宿主（Tyrano/RPGM MV·MZ/VN/WebOther/NW.js）**：WebView 内部合成，App 无纹理控制点；本地 HTTP 改写 + JS 钩子设施只能承载"页内 JS/WebGL 第二后端"（素材级预超分或页内 Anime4K），属独立课题而非"接入共用 GLES 链"。
 - **外置 APK 模块（Ren'Py / RPGM RGSS / Ruffle）**：画面在第三方 APK 进程，主 App 只能协议下发；需改 JoiPlay 系 runtime 才有意义。
-- **Winlator（YU-RIS/CatSystem2/新一代 Kirikiri/PC）与 PPSSPP/Eden**：容器/模拟器内部；Winlator 侧 DXVK/Lossless 类方案、模拟器自带缩放，主 App 无帧控制点。
+- **Winlator（YU-RIS/CatSystem2/新一代 Kirikiri/Unity/PC）与 PPSSPP/Eden**：容器/模拟器内部；Winlator 侧 DXVK/Lossless 类方案、模拟器自带缩放，主 App 无帧控制点。
 
 ### 6. 建议实施顺序（按「A/B 无明显性能差异」准则修订）
 

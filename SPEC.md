@@ -113,6 +113,7 @@
 | --- | --- | --- |
 | Kirikiri | `.xp3`、`startup.tjs` | 内置 Kirikiroid2 / krkrsdl3 |
 | Kirikiri (Winlator) | 同时存在 `.xp3.sig` 与根目录 exe | 外置 Winlator；启动文件优先 ASCII 文件名的 exe，XRING O1 默认 Vortek+Zink + WineD3D |
+| Unity | 根目录 `UnityPlayer.dll` + 可启动 exe，并有 `GameAssembly.dll` 或根目录 `*_Data` | 外置 Winlator；XRING O1 默认 Vortek+Zink + DXVK |
 | ONScripter | `nscript.dat`、`.nsa` 等 | 内置 ONS |
 | Artemis | `system.ini`、`.pfs` 等组合 | 内置多版本宿主与补丁策略 |
 | Siglus | `Gameexe.dat/ini`、`Scene.pck` | 内置 Siglus |
@@ -164,11 +165,11 @@ Ren’Py 8.6 由 t-satoru-Studio/renpy-android-runtime 独立构建发布的运�
 
 Ren’Py 单游戏引擎设置一次保存版本及全部开关。从单游戏设置立即返回并启动时，解析器应读取最新保存值。显式开启、关闭或指定版本优先于全局值，选择「跟随全局」时清除对应覆盖；8.6 运行时分区的覆盖随同一次保存写入。全局和单游戏设置中开启「禁用模型渲染（GL2）」对应 `renpy_dont_use_gl2=true`。
 
-外置模拟器跳转使用显式组件启动目标应用：CatSystem2 / Kirikiri (Winlator) / PC 通过 Winlator 的 `dir_path` 与 `exe_path` 传递游戏目录和主程序；PSP / Nintendo Switch 则传递 ROM URI 及读取授权。具体协议见 [外置模拟器接入说明](docs/外置主机模拟器跳转接入方案.md)。
+外置模拟器跳转使用显式组件启动目标应用：CatSystem2 / Kirikiri (Winlator) / Unity / PC 通过 Winlator 的 `dir_path` 与 `exe_path` 传递游戏目录和主程序；PSP / Nintendo Switch 则传递 ROM URI 及读取授权。具体协议见 [外置模拟器接入说明](docs/外置主机模拟器跳转接入方案.md)。
 
-YU-RIS 改由外置宿主 APK（`SIRENA-Core/Tyranor-Next-YU-RIS`）承载，不再默认经过 Winlator：主 App 以显式组件传递 `GAME_DIR` / `TITLE` / `SETTINGS`，宿主复用 yuris-kernel 的 `libyu_host_android.so`。引擎页的 YU-RIS 设置页维护渲染后端、帧率上限、GPU 接口、视频解码、存档压缩、文本编码（日文 CP932 / GBK / Big5 / CP949 / CP1252 / UTF-8 / 隧道）、字体文件、缺字回补、强制字体、兼容模式、帧率与版本浮层、虚拟光标等全局值。单游戏设置可逐项覆盖全局（字体文件为三态覆盖：跟随全局 / 未选择 / 单游戏字体）；YU-RIS 字体选择只接受解析到共享存储的本地文件路径（不复制；云盘等无法解析或解析结果不在共享存储的来源，包括应用私有目录，均拒绝并提示），路径去空白后随设置下发（读取与内核侧注册由宿主负责）；旧版本保存在应用私有目录的字体路径在加载 / 解析时按「未选择」处理，避免升级后带旧字体的游戏启动失败。`compat_mode` / `font_lock` 需要宿主 0.2.0（versionCode 13，`YurisHostContract.VERSION_CODE`）在 `SETTINGS` 白名单中转发；未安装或版本低于该值时按外置模块统一流程提示下载/更新（旧宿主会静默忽略这两个键）。Winlator 目标仍保留给 CatSystem2 / Kirikiri (Winlator) / 手动添加的 PC。
+YU-RIS 改由外置宿主 APK（`SIRENA-Core/Tyranor-Next-YU-RIS`）承载，不再默认经过 Winlator：主 App 以显式组件传递 `GAME_DIR` / `TITLE` / `SETTINGS`，宿主复用 yuris-kernel 的 `libyu_host_android.so`。引擎页的 YU-RIS 设置页维护渲染后端、帧率上限、GPU 接口、视频解码、存档压缩、文本编码（日文 CP932 / GBK / Big5 / CP949 / CP1252 / UTF-8 / 隧道）、字体文件、缺字回补、强制字体、兼容模式、帧率与版本浮层、虚拟光标等全局值。单游戏设置可逐项覆盖全局（字体文件为三态覆盖：跟随全局 / 未选择 / 单游戏字体）；YU-RIS 字体选择只接受解析到共享存储的本地文件路径（不复制；云盘等无法解析或解析结果不在共享存储的来源，包括应用私有目录，均拒绝并提示），路径去空白后随设置下发（读取与内核侧注册由宿主负责）；旧版本保存在应用私有目录的字体路径在加载 / 解析时按「未选择」处理，避免升级后带旧字体的游戏启动失败。`compat_mode` / `font_lock` 需要宿主 0.2.0（versionCode 13，`YurisHostContract.VERSION_CODE`）在 `SETTINGS` 白名单中转发；未安装或版本低于该值时按外置模块统一流程提示下载/更新（旧宿主会静默忽略这两个键）。Winlator 目标仍保留给 CatSystem2 / Kirikiri (Winlator) / Unity / 手动添加的 PC。
 
-带 `.xp3.sig` 且根目录有 exe 的游戏判为 `KIRIKIRI_WINLATOR`（显示名「Kirikiri (Winlator)」），由外置 Winlator 走同一目录/exe 协议；启动文件候选优先 ASCII 文件名的 exe（不保证识别原版，降低选中中文包装 exe 的概率）。运行模式为「跟随全局」，或自定义里未覆盖的字段，新一代 Kirikiri 的空白图形驱动/图形加速使用设备默认：XRING O1 为 Vortek+Zink 与 WineD3D，其他设备为 WineD3D；补默认时 `save` 置 false，不写入共享容器。「跟随容器」和自定义里显式空值保持不下发，已有非空全局/单游戏值优先。
+带 `.xp3.sig` 且根目录有 exe 的游戏判为 `KIRIKIRI_WINLATOR`（显示名「Kirikiri (Winlator)」），由外置 Winlator 走同一目录/exe 协议；启动文件候选优先 ASCII 文件名的 exe（不保证识别原版，降低选中中文包装 exe 的概率）。根目录含 `UnityPlayer.dll`、可启动 exe，以及 `GameAssembly.dll` 或 `*_Data` 的 Unity PC 目录判为 `UNITY`，同样走 Winlator（无内置 Unity 运行时）。运行模式为「跟随全局」，或自定义里未覆盖的字段，新一代 Kirikiri / Unity 的空白图形驱动/图形加速使用设备/引擎默认：XRING O1 默认 Vortek+Zink；图形加速 Kirikiri 默认 WineD3D、Unity 默认 DXVK；其他设备只补图形加速默认（Kirikiri→WineD3D、Unity→DXVK）；补默认时 `save` 置 false，不写入共享容器。「跟随容器」和自定义里显式空值保持不下发，已有非空全局/单游戏值优先。
 
 EasyRPG 由独立外置宿主 APK（`SIRENA-Core/Tyranor-Next-EasyRPG`，包名 `com.tyranor.next.easyrpg`，别名 `internal.easyrpg`，兼容 `external.easyrpg`）承载。扫描按游戏根目录直接子文件的 `RPG_RT.ldb` + `RPG_RT.lmt` 或 `Easy_RT.edb` + `Easy_RT.emt`（不区分大小写）识别；启动以 `com.tyranor.next.easyrpg.action.RUN` 携带游戏目录绝对路径（`GAME_DIR`）、标题（`TITLE`）与 13 项生效设置 JSON（`encoding`、`scaling`、`gameResolution`、`stretch`、`vsync`、`fpsLimit`、`showFps`、`disableAudio`、`musicVolume`、`soundVolume`、`noRtp`、`patchMode`、`testPlay`，支持单游戏逐项覆盖全局），需先通过安装/最低版本检查（`EasyRpgHostContract.VERSION_CODE = 1`）并授予共享存储访问权限；引擎页与游戏操作抽屉通过 `ExternalEngineUpdateChecker`（标签前缀 `easyrpg-host-`）检查正式发布更新并打开对应 Releases 下载页，统一存档目录固定为 `<游戏目录>/saves`。
 

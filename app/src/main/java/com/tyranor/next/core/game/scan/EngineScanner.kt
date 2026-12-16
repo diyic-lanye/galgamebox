@@ -1333,6 +1333,9 @@ object EngineScanner {
         var hasEasyRtEdb = false
         var hasEasyRtEmt = false
         var hasRioIni = false
+        var hasUnityPlayerDll = false
+        var hasGameAssemblyDll = false
+        var hasUnityDataDir = false
         val shiinaRioArchives = mutableListOf<T>()
         val shiinaRioTargetNames = mutableListOf<String>()
         var sys4IniNode: T? = null
@@ -1353,6 +1356,7 @@ object EngineScanner {
             val childRel = if (rel.isEmpty()) lower else "$rel/$lower"
             if (isDirectory(entry)) {
                 hasChildDirectory = true
+                if (rel.isEmpty() && lower.endsWith("_data")) hasUnityDataDir = true
                 if (rel.isEmpty() && lower in impactoSubdirectories) {
                     val dirName = nameOf(entry)
                     childrenOf(entry).forEach { child ->
@@ -1453,6 +1457,8 @@ object EngineScanner {
                 if (lower.endsWith(".alf")) {
                     hasAgeAlf = true
                 }
+                if (lower == "unityplayer.dll") hasUnityPlayerDll = true
+                if (lower == "gameassembly.dll") hasGameAssemblyDll = true
                 if (lower.endsWith(".exe") && isLaunchableRootExe(lower)) hasRootExe = true
             }
             when {
@@ -1874,6 +1880,11 @@ object EngineScanner {
         // 要求根目录含 scr.paz 且至少 2 个伴生核心包与它通过同一种 PAZ（v1+ / v0）头部校验。
         if (isMinori) {
             return Detection(EngineType.MINORI, 95, LAUNCH_TARGET_GAME_DIR, MINORI_MODULE_ALIAS)
+        }
+        // Unity PC 构建：根目录 UnityPlayer.dll、可启动 exe，并有 IL2CPP 的 GameAssembly.dll 或 Mono/*_Data。
+        // 排在所有既有引擎之后，避免误抢已知引擎；由外置 Winlator 承载（无内置 Unity 运行时）。
+        if (hasUnityPlayerDll && hasRootExe && (hasGameAssemblyDll || hasUnityDataDir)) {
+            return Detection(EngineType.UNITY, 92, LAUNCH_TARGET_GAME_DIR)
         }
         return UNKNOWN_DETECTION
     }

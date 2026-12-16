@@ -335,6 +335,20 @@ class YurisLaunchFilesTest {
     }
 
     @Test
+    fun unityDemotesUnityCrashHandlerBehindMainExe() {
+        val dir = temporaryFolder.newFolder("Game")
+        file(dir, "UnityCrashHandler32.exe", 900)
+        file(dir, "Aokana.exe", 100)
+
+        val exe = YurisLaunchFiles.resolveExe(
+            game(dir).copy(engine = EngineType.UNITY),
+            dir.absolutePath,
+        )
+
+        assertEquals("Aokana.exe", exe?.name)
+    }
+
+    @Test
     fun returnsNullWithoutExe() {
         val dir = temporaryFolder.newFolder("MyGame")
         file(dir, "readme.txt", 10)

@@ -38,7 +38,20 @@ class XringOptimizationTest {
     @Test
     fun deviceDefaultsStayInsideTheExistingWinlatorValueDomains() {
         assertTrue(EngineSettingsStore.WINLATOR_GRAPHICS_DRIVERS.contains(EngineSettingsStore.WINLATOR_GRAPHICS_VORTEK_ZINK))
+        assertTrue(EngineSettingsStore.WINLATOR_DXWRAPPERS.contains(EngineSettingsStore.WINLATOR_DXWRAPPER_DXVK))
         assertTrue(EngineSettingsStore.WINLATOR_DXWRAPPERS.contains(EngineSettingsStore.WINLATOR_DXWRAPPER_WINED3D))
+    }
+
+    @Test
+    fun unityGetsXringVortekZinkAndDxvkDefaults() {
+        assertEquals(
+            XringOptimization.WinlatorDefaults(graphicsDriver = "vortek,zink", dxwrapper = "dxvk"),
+            XringOptimization.winlatorDefaults(EngineType.UNITY, xringO1 = true),
+        )
+        assertEquals(
+            XringOptimization.WinlatorDefaults(graphicsDriver = "", dxwrapper = "dxvk"),
+            XringOptimization.winlatorDefaults(EngineType.UNITY, xringO1 = false),
+        )
     }
 
     @Test

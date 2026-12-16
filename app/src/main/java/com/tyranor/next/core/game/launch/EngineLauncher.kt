@@ -153,6 +153,7 @@ object EngineLauncher {
     val supportedEngines: List<EngineType> = listOf(
         EngineType.KIRIKIRI,
         EngineType.KIRIKIRI_WINLATOR,
+        EngineType.UNITY,
         EngineType.ONS,
         EngineType.TYRANO,
         EngineType.RPGMAKER,
@@ -181,7 +182,7 @@ object EngineLauncher {
         EngineType.SHIINARIO,
         EngineType.AGE,
         EngineType.MINORI,
-        // YURIS 走外置宿主；CatSystem2 / 新一代 Kirikiri / PC 仍经外置 Winlator（GAL 分组），引擎页条目点击进入引擎专属弹窗
+        // YURIS 走外置宿主；CatSystem2 / 新一代 Kirikiri / Unity / PC 仍经外置 Winlator（GAL 分组），引擎页条目点击进入引擎专属弹窗
         EngineType.YURIS,
         EngineType.CATSYSTEM2,
         EngineType.PC,
@@ -449,7 +450,7 @@ object EngineLauncher {
             return launchRuntimeModule(context, game, runtimeModule, expectedSaveDirectoryKey, onDispatched)
         }
         // 外置模拟器跳转：PSP / Switch 为 ROM 文件型（不解析目录），
-        // CatSystem2 / 新一代 Kirikiri / 手动添加的 PC 为 Windows 游戏（目录 + 主 exe，经 Winlator 挂载目录）。
+        // CatSystem2 / 新一代 Kirikiri / Unity / 手动添加的 PC 为 Windows 游戏（目录 + 主 exe，经 Winlator 挂载目录）。
         // 已有外置 APK 模块的引擎（含 YU-RIS）优先走原生宿主，不再落入 Winlator。
         ExternalEmulatorRegistry.forEngine(game.engine)
             ?.takeUnless { ExternalEngineModuleRegistry.isExternalEngine(game.engine) }
@@ -1468,9 +1469,10 @@ object EngineLauncher {
 
             EngineType.RUNTIME_MODULE -> error("${engine.displayName} is handled by RuntimeModuleLauncher")
 
-            // CatSystem2 / 新一代 Kirikiri / PC 由外置 Winlator 承载，在 launchInternalChecked 前置分流，不会走到这里
+            // CatSystem2 / 新一代 Kirikiri / Unity / PC 由外置 Winlator 承载，在 launchInternalChecked 前置分流，不会走到这里
             EngineType.CATSYSTEM2,
             EngineType.KIRIKIRI_WINLATOR,
+            EngineType.UNITY,
             EngineType.PC -> error("${engine.displayName} is handled by ExternalEmulatorLauncher")
 
             // PSP / Switch 由外置模拟器跳转承载，在 launchInternalChecked 前置分流，不会走到这里
@@ -1550,7 +1552,7 @@ object EngineLauncher {
     }
 
     /**
-     * Windows 游戏（CatSystem2 / 新一代 Kirikiri / 手动添加的 PC）经外置 Winlator 启动：解析游戏目录真实路径 →
+     * Windows 游戏（CatSystem2 / 新一代 Kirikiri / Unity / 手动添加的 PC）经外置 Winlator 启动：解析游戏目录真实路径 →
      * 解析主 exe（`launchFile` 优先）→ 交给 Winlator 挂载目录（自动空闲盘符）并按相对文件名启动。
      * 运行参数由 Winlator 管理，主 App 只负责识别与跳转。
      *
@@ -2921,10 +2923,10 @@ object EngineLauncher {
         val path = resolveGameDirectory(context, game)
         val entries = readLaunchFileEntries(context, game, path)
         return when (game.engine) {
-            // CatSystem2 / 新一代 Kirikiri / 手动添加的 PC 用 Windows exe 候选（过滤干扰项并按可信度排序）；
+            // CatSystem2 / 新一代 Kirikiri / Unity / 手动添加的 PC 用 Windows exe 候选（过滤干扰项并按可信度排序）；
             // CatSystem2 额外接受 .bin（Runtime 可能被改名/改扩展名）并优先 cs2.exe。
             // YU-RIS 不在其列：外置宿主直接吃游戏目录，操作面板已不为它显示「启动文件」。
-            EngineType.CATSYSTEM2, EngineType.KIRIKIRI_WINLATOR, EngineType.PC -> LaunchFileCandidates.windowsOptions(
+            EngineType.CATSYSTEM2, EngineType.KIRIKIRI_WINLATOR, EngineType.UNITY, EngineType.PC -> LaunchFileCandidates.windowsOptions(
                 entries,
                 launchFileDirName(path, game.title),
                 game.engine,

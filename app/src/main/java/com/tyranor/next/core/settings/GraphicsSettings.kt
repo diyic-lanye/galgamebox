@@ -60,6 +60,7 @@ fun EngineType.graphicsFamily(): GraphicsFamily? = when (this) {
     EngineType.YURIS,
     EngineType.CATSYSTEM2,
     EngineType.KIRIKIRI_WINLATOR,
+    EngineType.UNITY,
     EngineType.IMPACTO,
     EngineType.EASYRPG,
     EngineType.SHIINARIO,

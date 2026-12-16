@@ -235,7 +235,7 @@
     <string name="engine_settings_external_emulator_hint">该游戏由外置模拟器运行，设置与存档由模拟器管理。</string>
     <string name="engine_settings_pc_hint">该游戏经外置 Winlator 运行；启动程序可在游戏详情「启动文件」中切换。无存档管理；运行参数可在下方 Winlator 卡片中逐项覆盖。</string>
     <string name="engine_settings_android_hint">该游戏为已安装的 Android 应用；从游戏库启动将直接跳转打开该应用。无存档管理与引擎设置。</string>
-    <string name="engine_settings_winlator_per_game_note">覆盖仅对本游戏生效；每项可单独切回「跟随全局」。留空（跟随容器配置）表示不下发该参数，交由 Winlator 按容器配置处理；但在「跟随全局」或自定义里未覆盖的字段中，新一代 Kirikiri 的空白图形驱动/图形加速会使用设备默认（XRING O1：Vortek+Zink + WineD3D；其他设备默认 WineD3D），且不写入容器；「跟随容器」和自定义里显式留空仍按原语义不下发。 显式选择 WineD3D + OpenGL/GDI 会替换整项 WineD3D 配置，其它子参数使用默认值；开启「写入容器配置」时也会保存该预设。</string>
+    <string name="engine_settings_winlator_per_game_note">覆盖仅对本游戏生效；每项可单独切回「跟随全局」。留空（跟随容器配置）表示不下发该参数，交由 Winlator 按容器配置处理；但在「跟随全局」或自定义里未覆盖的字段中，新一代 Kirikiri / Unity 的空白图形驱动/图形加速会使用设备/引擎默认（XRING O1 默认 Vortek+Zink；图形加速 Kirikiri 默认 WineD3D、Unity 默认 DXVK），且不写入容器；「跟随容器」和自定义里显式留空仍按原语义不下发。 显式选择 WineD3D + OpenGL/GDI 会替换整项 WineD3D 配置，其它子参数使用默认值；开启「写入容器配置」时也会保存该预设。</string>
     <string name="launch_emulator_missing">未安装 %1$s，请先安装后重试</string>
     <string name="launch_emulator_no_activity">%1$s 未提供可接收游戏的入口</string>
     <string name="launch_emulator_denied">%1$s 启动被系统拒绝</string>
@@ -522,7 +522,7 @@
     <string name="engine_settings_winlator_box64_preset_title">Box64 预设</string>
     <string name="engine_settings_winlator_save_title">写入容器配置</string>
     <string name="engine_settings_winlator_save_summary">把本次参数写入 Winlator 容器配置（save=true），使其长期生效</string>
-    <string name="engine_settings_winlator_note">仅对经外置 Winlator 启动的游戏生效（CatSystem2 / 新一代 Kirikiri / 手动添加的 PC）；参数在跳转时下发，留空项通常跟随容器配置。在「跟随全局」模式下，新一代 Kirikiri 的空白图形驱动/图形加速会使用设备默认（XRING O1：Vortek+Zink + WineD3D；其他设备默认 WineD3D），且不写入容器。 显式选择 WineD3D + OpenGL/GDI 会替换整项 WineD3D 配置，其它子参数使用默认值；开启「写入容器配置」时也会保存该预设。</string>
+    <string name="engine_settings_winlator_note">仅对经外置 Winlator 启动的游戏生效（CatSystem2 / 新一代 Kirikiri / Unity / 手动添加的 PC）；参数在跳转时下发，留空项通常跟随容器配置。在「跟随全局」模式下，新一代 Kirikiri / Unity 的空白图形驱动/图形加速会使用设备/引擎默认（XRING O1 默认 Vortek+Zink；图形加速 Kirikiri 默认 WineD3D、Unity 默认 DXVK），且不写入容器。 显式选择 WineD3D + OpenGL/GDI 会替换整项 WineD3D 配置，其它子参数使用默认值；开启「写入容器配置」时也会保存该预设。</string>
     <string name="engine_settings_scoped_save_dir">独立存档目录</string>
     <string name="engine_settings_skip_startup_dialogs">屏蔽游戏启动弹窗</string>
     <string name="engine_settings_skip_startup_dialogs_summary">屏蔽每次进入游戏前的重复弹窗，直接进入游戏</string>

@@ -1490,7 +1490,7 @@ internal fun GameActions(
     val launchFileTitle = stringResource(R.string.game_launch_file)
     val launchFileAutoSummary = stringResource(R.string.game_launch_file_auto_summary)
     val launchTint = MaterialTheme.colorScheme.primary
-    // KRKR 与仍经 Winlator 的引擎（CatSystem2 / 新一代 Kirikiri / PC）支持启动文件切换；
+    // KRKR 与仍经 Winlator 的引擎（CatSystem2 / 新一代 Kirikiri / Unity / PC）支持启动文件切换；
     // YU-RIS 已由外置宿主直接吃游戏目录，启动文件对它没有意义。
     val launchFileRow = if (
         game.engine == EngineType.KIRIKIRI || game.engine == EngineType.XSYS4 ||
@@ -3350,6 +3350,7 @@ internal class BoundedKeyedLoader<K : Any>(parallelism: Int) {
 internal fun EngineType.coverColor(): Color = when (this) {
     EngineType.KIRIKIRI -> Color(0xFF3B5998)
     EngineType.KIRIKIRI_WINLATOR -> Color(0xFF3B5998)
+    EngineType.UNITY -> Color(0xFF2F6FED)
     EngineType.ONS -> Color(0xFF43A047)
     EngineType.TYRANO -> Color(0xFFC6443C)
     EngineType.RPGMAKER -> Color(0xFF8D6E63)

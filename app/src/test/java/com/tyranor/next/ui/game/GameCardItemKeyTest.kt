@@ -57,6 +57,7 @@ class GameCardItemKeyTest {
         assertEquals(false, shouldShowSaveManagement(EngineType.PC))
         assertEquals(false, shouldShowSaveManagement(EngineType.CATSYSTEM2))
         assertEquals(false, shouldShowSaveManagement(EngineType.KIRIKIRI_WINLATOR))
+        assertEquals(false, shouldShowSaveManagement(EngineType.UNITY))
         // 手动添加的安卓应用：无文件存档接口，隐藏存档管理
         assertEquals(false, shouldShowSaveManagement(EngineType.ANDROID_APP))
         // engine 字段损坏回退 UNKNOWN 的安卓条目（uri 前缀仍在）同样隐藏

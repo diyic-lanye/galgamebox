@@ -27,6 +27,10 @@ class ExternalEmulatorRegistryTest {
         val kirikiriWinlator = ExternalEmulatorRegistry.forEngine(EngineType.KIRIKIRI_WINLATOR)
         assertEquals("com.winlator", kirikiriWinlator?.packageName)
         assertEquals(EmulatorLaunchStyle.WINLATOR_EXTERNAL, kirikiriWinlator?.launchStyle)
+
+        val unity = ExternalEmulatorRegistry.forEngine(EngineType.UNITY)
+        assertEquals("com.winlator", unity?.packageName)
+        assertEquals(EmulatorLaunchStyle.WINLATOR_EXTERNAL, unity?.launchStyle)
     }
 
     @Test

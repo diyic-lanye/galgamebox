@@ -1049,6 +1049,7 @@ private fun EngineRowCard(
 private fun engineIconRes(engine: EngineType): Int = when (engine) {
     EngineType.KIRIKIRI -> R.drawable.ic_engine_card_kirikiri
     EngineType.KIRIKIRI_WINLATOR -> R.drawable.ic_engine_card_kirikiri
+    EngineType.UNITY -> R.drawable.ic_engine_card_pc
     EngineType.ONS -> R.drawable.ic_engine_card_ons
     EngineType.TYRANO -> R.drawable.ic_engine_card_tyrano
     EngineType.RPGMAKER -> R.drawable.ic_engine_card_rpgmaker
@@ -1152,7 +1153,7 @@ private fun engineTabOf(engine: EngineType): EngineTab = when (engine) {
     EngineType.REALLIVE, EngineType.AVG32, EngineType.XSYS35, EngineType.XSYS4, EngineType.UK2, EngineType.FVP,
     EngineType.ETHORNELL, EngineType.CMVS, EngineType.SYSTEMNNN,
     EngineType.SOFTPAL,
-    EngineType.RENPY, EngineType.YURIS, EngineType.CATSYSTEM2, EngineType.KIRIKIRI_WINLATOR,
+    EngineType.RENPY, EngineType.YURIS, EngineType.CATSYSTEM2, EngineType.KIRIKIRI_WINLATOR, EngineType.UNITY,
     EngineType.IMPACTO, EngineType.SHIINARIO, EngineType.AGE, EngineType.MINORI -> EngineTab.GAL
     // PC（手动添加，经 Winlator 运行）与主机模拟器同属「主机」分类
     EngineType.PSP, EngineType.NINTENDO_SWITCH, EngineType.PC,

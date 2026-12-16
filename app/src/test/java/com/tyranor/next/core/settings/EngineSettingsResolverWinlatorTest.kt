@@ -223,6 +223,20 @@ class EngineSettingsResolverWinlatorTest {
     }
 
     @Test
+    fun unityGlobalModeUsesDxvkDefaultsOnXring() {
+        val resolved = EngineSettingsResolver.resolveWinlatorSettings(
+            EngineSettingsStore.Winlator(),
+            JSONObject(),
+            engine = com.tyranor.next.core.engine.EngineType.UNITY,
+            xringO1 = true,
+        )
+
+        assertEquals(EngineSettingsStore.WINLATOR_GRAPHICS_VORTEK_ZINK, resolved.graphicsDriver)
+        assertEquals(EngineSettingsStore.WINLATOR_DXWRAPPER_DXVK, resolved.dxwrapper)
+        assertEquals(false, resolved.save)
+    }
+
+    @Test
     fun otherEnginesDoNotReceiveKirikiriDeviceDefaults() {
         val resolved = EngineSettingsResolver.resolveWinlatorSettings(
             EngineSettingsStore.Winlator(),

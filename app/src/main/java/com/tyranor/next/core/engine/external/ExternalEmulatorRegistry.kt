@@ -53,6 +53,7 @@ object ExternalEmulatorRegistry {
                 EngineType.YURIS,
                 EngineType.CATSYSTEM2,
                 EngineType.KIRIKIRI_WINLATOR,
+                EngineType.UNITY,
                 EngineType.PC,
             ),
             displayNameRes = R.string.engine_emulator_winlator,

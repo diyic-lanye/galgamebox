@@ -24,12 +24,12 @@ object EngineSettingsResolver {
      * 纯函数：全局 Winlator 设置 + 逐游戏覆盖 JSON → 生效设置。
      *
      * 三种模式的行为：
-     * - 跟随全局：直接返回全局（等价于 `mergeWinlator(global, null)`）；对 `KIRIKIRI_WINLATOR`，
-     *   空白图形驱动/图形加速再补设备默认（XRING O1：Vortek+Zink + WineD3D，其他设备：WineD3D），
+     * - 跟随全局：直接返回全局（等价于 `mergeWinlator(global, null)`）；对 `KIRIKIRI_WINLATOR` / `UNITY`，
+     *   空白图形驱动/图形加速再补设备默认（XRING O1：Vortek+Zink；图形加速 Kirikiri→WineD3D、Unity→DXVK），
      *   且补默认时清掉 `save`，不写入共享容器；非空值保持用户值；
      * - 跟随容器：以 [WinlatorOverride.containerBaseline] 为覆盖，清空全部参数并 `save=false`，
      *   容器 ID / 名称先继承全局再由逐游戏值覆盖；
-     * - 自定义：按覆盖值合并；对 `KIRIKIRI_WINLATOR`，未覆盖的图形驱动/图形加速字段也可补设备默认，
+     * - 自定义：按覆盖值合并；对 `KIRIKIRI_WINLATOR` / `UNITY`，未覆盖的图形驱动/图形加速字段也可补设备默认，
      *   但显式空串不下发且不补默认。
      *
      * 抽成纯函数是为了让 CONTAINER 的 forced-empty 组装与 `save=false` 有直接的 JVM 断言，
@@ -57,10 +57,10 @@ object EngineSettingsResolver {
         }
         // 跟随容器模式全部显式清空，不套设备默认。跟随全局/自定义时，只对「未覆盖且合并后为空」
         // 的字段补默认；自定义里显式空串仍表示不下发，不能被设备默认悄悄改写。
-        if (mode == PerGameSettingsStore.WINLATOR_MODE_CONTAINER || engine != EngineType.KIRIKIRI_WINLATOR) {
-            return resolved
-        }
+        if (mode == PerGameSettingsStore.WINLATOR_MODE_CONTAINER) return resolved
+        if (engine == null) return resolved
         val defaults = XringOptimization.winlatorDefaults(engine, xringO1)
+        if (defaults == XringOptimization.WinlatorDefaults()) return resolved
         val graphicsDriverDefaultAllowed = mode == PerGameSettingsStore.WINLATOR_MODE_GLOBAL ||
             (mode == PerGameSettingsStore.WINLATOR_MODE_CUSTOM && override?.graphicsDriver == null)
         val dxwrapperDefaultAllowed = mode == PerGameSettingsStore.WINLATOR_MODE_GLOBAL ||
@@ -600,7 +600,7 @@ data class ResolvedEngineSettings(
     val easyRpg: EngineSettingsStore.EasyRpg = EngineSettingsStore.EasyRpg(),
     /** YU-RIS 外置宿主生效配置（三级合并结果，启动时经 settings extra 下发）。 */
     val yuris: EngineSettingsStore.Yuris = EngineSettingsStore.Yuris(),
-    /** Winlator 外置启动下发参数（三级合并结果；跳转 CatSystem2 / 新一代 Kirikiri / PC 时消费）。 */
+    /** Winlator 外置启动下发参数（三级合并结果；跳转 CatSystem2 / 新一代 Kirikiri / Unity / PC 时消费）。 */
     val winlator: EngineSettingsStore.Winlator,
     val systemNnnFullscreen: Boolean = SystemNnnHost.DEFAULT_FULLSCREEN,
     val systemNnnReadingSize: Int = SystemNnnHost.DEFAULT_READING_SIZE,

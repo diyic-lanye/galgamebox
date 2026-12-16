@@ -6,7 +6,7 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Windows 游戏主程序（.exe）解析（CatSystem2 / 新一代 Kirikiri 与手动添加的 PC 游戏共用）。
+ * Windows 游戏主程序（.exe）解析（CatSystem2 / 新一代 Kirikiri / Unity 与手动添加的 PC 游戏共用）。
  *
  * 目录根下通常只有主程序与 `settings.exe` 等少量可执行文件，主程序体积明显更大但没有固定命名。
  * 解析顺序：
@@ -95,7 +95,9 @@ object YurisLaunchFiles {
     ): List<LaunchFileEntry> {
         val normalizedDir = normalizeName(dirName)
         return exes.sortedWith(
-            compareBy<LaunchFileEntry> { engine == EngineType.PC && isPcInstaller(it.name) }
+            compareBy<LaunchFileEntry> {
+                (engine == EngineType.PC || engine == EngineType.UNITY) && isPcInstaller(it.name)
+            }
                 // 新一代 Kirikiri 的中文补丁包常在原版 ASCII 主程序之外再放一个 CJK 包装 exe；
                 // 在 Winlator 上实测优先 ASCII 命名的主程序；已知辅助启动器再排后。
                 .thenBy { engine == EngineType.KIRIKIRI_WINLATOR && isWinlatorKirikiriAuxiliary(it.name) }

@@ -115,6 +115,10 @@ _Avoid_: 未知引擎、Winlator 游戏
 新一代 Kirikiri 打包的引擎类型，由外置 Winlator 承载；不进入内置 Kirikiroid2 / krkrsdl3 运行路径。
 _Avoid_: 普通 Kirikiri、Kirikiroid2 内核、手动添加的 PC 游戏
 
+**Unity（UNITY）**:
+以 `UnityPlayer.dll` 等 Unity PC 构建特征识别、经外置 Winlator 承载的引擎类型；当前没有内置 Unity 运行时。
+_Avoid_: 把 Unity 当作内置引擎、把手动添加的 PC 游戏当作 Unity 识别
+
 **安卓游戏（手动添加）**:
 用户从已安装应用中手动加入游戏库的 Android 游戏记录，属于外部应用入口。
 _Avoid_: 应用快捷方式、外置模拟器游戏
@@ -334,11 +338,11 @@ _Avoid_: 设置合并、覆盖层
 _Avoid_: 引擎设置 Tab
 
 **运行模式（Winlator Run Mode）**:
-单游戏 Winlator 设置的三态取值：「跟随全局」（默认，直接用全局参数）、「跟随容器」（以全局为基线，清空六个图形/运行参数、固定不写回容器，容器 ID/名称先继承再覆盖）、「自定义」（按填写的参数覆盖）。模式键为 `winlator_mode`；旧记录按 1.61 的 `null / "" / 值` 语义推断后即以保存值为准（空串 = 显式不下发，与「未覆盖」不同）；切换模式保存不会删除另一种模式的已填值。参数行里的「按容器配置」是单项空值语义，不是运行模式。对 KIRIKIRI_WINLATOR，跟随全局模式及自定义里未覆盖的图形驱动/图形加速空白项由设备默认（见 XRING O1 适配默认）补足；跟随容器和自定义里显式空串仍不下发。
+单游戏 Winlator 设置的三态取值：「跟随全局」（默认，直接用全局参数）、「跟随容器」（以全局为基线，清空六个图形/运行参数、固定不写回容器，容器 ID/名称先继承再覆盖）、「自定义」（按填写的参数覆盖）。模式键为 `winlator_mode`；旧记录按 1.61 的 `null / "" / 值` 语义推断后即以保存值为准（空串 = 显式不下发，与「未覆盖」不同）；切换模式保存不会删除另一种模式的已填值。参数行里的「按容器配置」是单项空值语义，不是运行模式。对 KIRIKIRI_WINLATOR / UNITY，跟随全局模式及自定义里未覆盖的图形驱动/图形加速空白项由设备默认（见 XRING O1 适配默认）补足；跟随容器和自定义里显式空串仍不下发。
 _Avoid_: 全局/容器/自定义三档（易与外观档位混淆）、跟随容器配置（参数级文案）
 
 **XRING O1 适配默认**:
-面向小米玄戒 XRING O1 的 Winlator 设备默认：对 KIRIKIRI_WINLATOR 的未指定图形字段，XRING O1 上使用 Vortek+Zink 与 WineD3D，其他设备只默认 WineD3D；不随本次启动写入容器，用户已有的非空 Winlator 设置优先。
+面向小米玄戒 XRING O1 的 Winlator 设备默认：对 KIRIKIRI_WINLATOR / UNITY 的未指定图形字段，XRING O1 上图形驱动使用 Vortek+Zink，图形加速默认 Kirikiri 为 WineD3D、Unity 为 DXVK；其他设备只补图形加速默认。默认值不随本次启动写入容器，用户已有的非空 Winlator 设置优先。
 _Avoid_: 全局 Winlator 默认、引擎强制配置
 
 **导航样式（Nav Style）**:

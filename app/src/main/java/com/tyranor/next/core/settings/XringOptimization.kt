@@ -7,10 +7,12 @@ import com.tyranor.next.core.engine.EngineType
  * 玄戒 XRING O1 上的运行默认值。
  *
  * 本机 XRING O1 / Winlator 11.3.cn.01 上对 CafeStella、TenshiReboot 的实测中：
- * Vortek+DXVK 失败，Vortek+Zink + WineD3D 可进入标题/正文；这里据此提供默认值，
- * 不保证其他容器、驱动版本或设备上的组合结果。设备记录见 docs/Kirikiri-Winlator-XRING-验收.md。
+ * Vortek+DXVK 失败，Vortek+Zink + WineD3D 可进入标题/正文；对 Aokana 的 Unity 构建，
+ * Vortek+Zink + DXVK 可进入标题。这里据此提供默认值，不保证其他容器、驱动版本或设备上的组合结果。
+ * 设备记录见 docs/Kirikiri-Winlator-XRING-验收.md 与 docs/Unity-Winlator-XRING-验收.md。
  * 这些默认值只在「跟随全局」模式，或自定义里未覆盖的空白字段上生效，且不借 save=true 写入共享容器；
- * 「跟随容器」和自定义里显式空值仍表示不下发，用户已有的非空值优先。
+ * 「跟随容器」和自定义里显式空值仍表示不下发，用户已有的非空值优先。Unity 在本机同样以
+ * Vortek+Zink + DXVK 验证到标题，故在 XRING O1 上给 Unity 的图形驱动默认 Vortek+Zink、默认 DXVK。
  */
 object XringOptimization {
 
@@ -22,11 +24,17 @@ object XringOptimization {
     fun winlatorDefaults(engine: EngineType): WinlatorDefaults = winlatorDefaults(engine, isXringO1())
 
     internal fun winlatorDefaults(engine: EngineType, xringO1: Boolean): WinlatorDefaults {
-        if (engine != EngineType.KIRIKIRI_WINLATOR) return WinlatorDefaults()
-        return WinlatorDefaults(
-            graphicsDriver = if (xringO1) EngineSettingsStore.WINLATOR_GRAPHICS_VORTEK_ZINK else "",
-            dxwrapper = EngineSettingsStore.WINLATOR_DXWRAPPER_WINED3D,
-        )
+        return when (engine) {
+            EngineType.KIRIKIRI_WINLATOR -> WinlatorDefaults(
+                graphicsDriver = if (xringO1) EngineSettingsStore.WINLATOR_GRAPHICS_VORTEK_ZINK else "",
+                dxwrapper = EngineSettingsStore.WINLATOR_DXWRAPPER_WINED3D,
+            )
+            EngineType.UNITY -> WinlatorDefaults(
+                graphicsDriver = if (xringO1) EngineSettingsStore.WINLATOR_GRAPHICS_VORTEK_ZINK else "",
+                dxwrapper = EngineSettingsStore.WINLATOR_DXWRAPPER_DXVK,
+            )
+            else -> WinlatorDefaults()
+        }
     }
 
     fun isXringO1(): Boolean {
