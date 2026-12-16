@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- 新增新一代 Kirikiri 的 Winlator 承载：同时存在 `.xp3.sig` 与根目录 exe 的游戏扫描为 `KIRIKIRI_WINLATOR`（界面显示「Kirikiri (Winlator)」），不再落入内置 Kirikiroid2 后报 `corrupted execution file`；沿用 Winlator 的目录/exe 协议与全局/单游戏设置，启动文件默认优先 ASCII 文件名的 exe（不保证识别原版，降低选中中文包装 exe 的概率）。「跟随全局」或自定义未覆盖字段中，XRING O1 默认 Vortek+Zink 与 WineD3D，其他设备默认 WineD3D，且不写入容器；跟随容器/自定义显式空字段保持不下发。新增扫描、注册表、启动文件排序与 XRING 默认值的 JVM 回归；实机以 CafeStella 验证扫描为「Kirikiri (Winlator)」并启动到标题画面，以 TenshiReboot 验证同路由进入中文正文；设备与构建记录见 `docs/Kirikiri-Winlator-XRING-验收.md`。
+
 - 将内置帧循环宿主 FVP、Siglus、Ethornell / BGI、Sena / SoftPAL 与 Framebuffer（RealLive / AVG32 / UK2）的平均帧率上限设为约 35 FPS：新增共享 `FrameRateLimiter`，并在暂停、恢复、Surface 重建时重置节拍。KiriKiri（仅 Kirikiroid2 内核）的 FPS 限制默认改为 35（可选 60 / 45 / 30 / 15），EasyRPG 与 YU-RIS 的默认帧率上限也改为 35。其他内置宿主（ONS、XSystem35 / 4、SystemNNN、网页宿主、Artemis、CMVS）、全部外置模块、模拟器与 Winlator 路径仍不在该上限内。新增 `FrameRateLimiterTest` 与 `KrEnginePrefsFpsTest`，覆盖 60/120/144 Hz 下的长期平均、重置、长间隔不突发，以及空/旧版 FPS 偏好按 35 下发的行为。
 
 - 修复 Artemis 官方内核对 PFS 封包游戏启动失败、提示找不到 brandlogo 或标题前黑屏的问题：基础补丁在系统启动文件与视频之外，还会解出 `script/`、`system/` 下的 `.ast` 脚本以及 `pc/` 下的 png/jpg/jpeg/bmp/webp 图片；补丁成功后写入版本标记，旧版补丁目录升级后会再补一次，已有松散脚本/图片不会被覆盖。`postProcess` 仅处理真正的 system.ini 与 system/table/list_windows*.tbl，避免把新解出的脚本或图片误改名/误改写。新增 `ArtemisPfsUnpackerTest` 覆盖自动触发、启动资源筛选、重命名后处理、已有资源保护与加密条目解包。

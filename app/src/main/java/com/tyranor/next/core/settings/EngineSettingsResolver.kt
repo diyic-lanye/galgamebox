@@ -24,10 +24,13 @@ object EngineSettingsResolver {
      * 纯函数：全局 Winlator 设置 + 逐游戏覆盖 JSON → 生效设置。
      *
      * 三种模式的行为：
-     * - 跟随全局：直接返回全局（等价于 `mergeWinlator(global, null)`）；
+     * - 跟随全局：直接返回全局（等价于 `mergeWinlator(global, null)`）；对 `KIRIKIRI_WINLATOR`，
+     *   空白图形驱动/图形加速再补设备默认（XRING O1：Vortek+Zink + WineD3D，其他设备：WineD3D），
+     *   且补默认时清掉 `save`，不写入共享容器；非空值保持用户值；
      * - 跟随容器：以 [WinlatorOverride.containerBaseline] 为覆盖，清空全部参数并 `save=false`，
      *   容器 ID / 名称先继承全局再由逐游戏值覆盖；
-     * - 自定义：按覆盖值合并。
+     * - 自定义：按覆盖值合并；对 `KIRIKIRI_WINLATOR`，未覆盖的图形驱动/图形加速字段也可补设备默认，
+     *   但显式空串不下发且不补默认。
      *
      * 抽成纯函数是为了让 CONTAINER 的 forced-empty 组装与 `save=false` 有直接的 JVM 断言，
      * 而不是只能通过 UI 或启动链间接验证。
@@ -35,9 +38,12 @@ object EngineSettingsResolver {
     internal fun resolveWinlatorSettings(
         global: EngineSettingsStore.Winlator,
         overrideJson: org.json.JSONObject?,
+        engine: EngineType? = null,
+        xringO1: Boolean = XringOptimization.isXringO1(),
     ): EngineSettingsStore.Winlator {
         val override = PerGameSettingsStore.toWinlatorOverride(overrideJson)
-        return when (PerGameSettingsStore.inferWinlatorMode(overrideJson ?: org.json.JSONObject())) {
+        val mode = PerGameSettingsStore.inferWinlatorMode(overrideJson ?: org.json.JSONObject())
+        val resolved = when (mode) {
             PerGameSettingsStore.WINLATOR_MODE_CONTAINER ->
                 EffectiveEngineSettings.mergeWinlator(
                     global,
@@ -48,6 +54,37 @@ object EngineSettingsResolver {
                 EffectiveEngineSettings.mergeWinlator(global, override)
 
             else -> EffectiveEngineSettings.mergeWinlator(global, null)
+        }
+        // 跟随容器模式全部显式清空，不套设备默认。跟随全局/自定义时，只对「未覆盖且合并后为空」
+        // 的字段补默认；自定义里显式空串仍表示不下发，不能被设备默认悄悄改写。
+        if (mode == PerGameSettingsStore.WINLATOR_MODE_CONTAINER || engine != EngineType.KIRIKIRI_WINLATOR) {
+            return resolved
+        }
+        val defaults = XringOptimization.winlatorDefaults(engine, xringO1)
+        val graphicsDriverDefaultAllowed = mode == PerGameSettingsStore.WINLATOR_MODE_GLOBAL ||
+            (mode == PerGameSettingsStore.WINLATOR_MODE_CUSTOM && override?.graphicsDriver == null)
+        val dxwrapperDefaultAllowed = mode == PerGameSettingsStore.WINLATOR_MODE_GLOBAL ||
+            (mode == PerGameSettingsStore.WINLATOR_MODE_CUSTOM && override?.dxwrapper == null)
+        val graphicsDriver = if (
+            graphicsDriverDefaultAllowed && resolved.graphicsDriver.isBlank() && defaults.graphicsDriver.isNotBlank()
+        ) {
+            defaults.graphicsDriver
+        } else {
+            resolved.graphicsDriver
+        }
+        val dxwrapper = if (
+            dxwrapperDefaultAllowed && resolved.dxwrapper.isBlank() && defaults.dxwrapper.isNotBlank()
+        ) {
+            defaults.dxwrapper
+        } else {
+            resolved.dxwrapper
+        }
+        val usedDefaults = graphicsDriver != resolved.graphicsDriver || dxwrapper != resolved.dxwrapper
+        return if (!usedDefaults) {
+            resolved
+        } else {
+            // 临时设备默认不应借 save=true 写入共享容器配置；需要持久化时由用户显式选择参数。
+            resolved.copy(graphicsDriver = graphicsDriver, dxwrapper = dxwrapper, save = false)
         }
     }
 
@@ -423,7 +460,7 @@ object EngineSettingsResolver {
             ) {
                 val global = EngineSettingsStore.loadWinlator(app)
                 // 模式推断复用本函数已加载的覆盖 JSON，避免 getWinlatorMode 再走一次阻塞读。
-                resolveWinlatorSettings(global, override)
+                resolveWinlatorSettings(global, override, game.engine)
             } else {
                 EngineSettingsStore.Winlator()
             },
@@ -563,7 +600,7 @@ data class ResolvedEngineSettings(
     val easyRpg: EngineSettingsStore.EasyRpg = EngineSettingsStore.EasyRpg(),
     /** YU-RIS 外置宿主生效配置（三级合并结果，启动时经 settings extra 下发）。 */
     val yuris: EngineSettingsStore.Yuris = EngineSettingsStore.Yuris(),
-    /** Winlator 外置启动下发参数（三级合并结果；跳转 CatSystem2 / PC 时消费）。 */
+    /** Winlator 外置启动下发参数（三级合并结果；跳转 CatSystem2 / 新一代 Kirikiri / PC 时消费）。 */
     val winlator: EngineSettingsStore.Winlator,
     val systemNnnFullscreen: Boolean = SystemNnnHost.DEFAULT_FULLSCREEN,
     val systemNnnReadingSize: Int = SystemNnnHost.DEFAULT_READING_SIZE,

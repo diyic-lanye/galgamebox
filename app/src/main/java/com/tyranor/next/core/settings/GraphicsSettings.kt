@@ -59,6 +59,7 @@ fun EngineType.graphicsFamily(): GraphicsFamily? = when (this) {
     EngineType.RUNTIME_MODULE,
     EngineType.YURIS,
     EngineType.CATSYSTEM2,
+    EngineType.KIRIKIRI_WINLATOR,
     EngineType.IMPACTO,
     EngineType.EASYRPG,
     EngineType.SHIINARIO,

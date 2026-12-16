@@ -69,6 +69,11 @@ object EngineScanner {
     /** System3.x（xsystem35）场景/图形档 `*.ALD` 的最小文件名长度（`SA.ALD` 起）。 */
     private const val XS35_ALD_MIN_LENGTH = 6
 
+    /** 与 [com.tyranor.next.core.game.launch.YurisLaunchFiles] 的根 exe 过滤保持同一组干扰词。 */
+    internal val ROOT_EXE_NOISE_KEYWORDS = listOf(
+        "settings", "unins", "setup", "install", "update", "updater", "patch", "crack", "keygen",
+    )
+
     /** System3.x 辅助特征（根目录或 `GAMEDATA/` 内的 System39 配置文件）。 */
     private val XS35_SUPPORT_EXACT_NAMES = setOf("system39.ain", "system39.ini")
 
@@ -291,7 +296,16 @@ object EngineScanner {
             } else {
                 fallbackPackage
             },
-            launchFile = previous.launchFile,
+            launchFile = if (
+                previous.engine != current.engine &&
+                current.engine == EngineType.KIRIKIRI_WINLATOR &&
+                previous.launchFile?.trim()?.lowercase(Locale.ROOT)?.endsWith(".exe") != true
+            ) {
+                // 从原生 Kirikiri 重扫到 Winlator 路线后，旧的 xp3/tjs 入口对 exe 选择没有意义。
+                null
+            } else {
+                previous.launchFile
+            },
             openTime = previous.openTime,
         )
     }
@@ -1227,6 +1241,8 @@ object EngineScanner {
         val xp3Files = mutableListOf<String>()
         var hasStartupTjs = false
         var hasConfigTjs = false
+        var hasXp3Sig = false
+        var hasRootExe = false
         var hasIndex = false
         var hasRootIndex = false
         var hasChildDirectory = false
@@ -1437,6 +1453,7 @@ object EngineScanner {
                 if (lower.endsWith(".alf")) {
                     hasAgeAlf = true
                 }
+                if (lower.endsWith(".exe") && isLaunchableRootExe(lower)) hasRootExe = true
             }
             when {
                 rel.isEmpty() && lower in setOf("cmvs.exe", "cmvs32.exe", "cmvs64.exe", "cvns.exe") -> {
@@ -1500,6 +1517,7 @@ object EngineScanner {
                 lower == "0.txt" || lower == "00.txt" || lower == "nscript.dat" ||
                     lower == "onscript.nt2" || lower == "onscript.nt3" -> hasOnsScript = true
                 lower.endsWith(".nsa") || lower.endsWith(".sar") -> hasOnsArchive = true
+                lower.endsWith(".xp3.sig") -> hasXp3Sig = true
                 lower.endsWith(".xp3") -> xp3Files.add(childRel)
                 lower.endsWith(".rgssad") -> if (firstRgssad == null) firstRgssad = childRel
                 lower.endsWith(".rgss2a") -> if (firstRgss2a == null) firstRgss2a = childRel
@@ -1776,6 +1794,11 @@ object EngineScanner {
             return Detection(EngineType.WEB_OTHER, 70, LAUNCH_TARGET_GAME_DIR)
         }
         if (xp3Files.isNotEmpty() || hasStartupTjs || hasConfigTjs) {
+            // 带 xp3.sig 的新一代 Kirikiri 打包（CafeStella / TenshiReboot 等）不被内置 Kirikiroid2 接受；
+            // 由 Winlator 承载，避免把它误交给原生内核后只能看到 corrupted execution file。
+            if (hasXp3Sig && hasRootExe) {
+                return Detection(EngineType.KIRIKIRI_WINLATOR, 95, LAUNCH_TARGET_GAME_DIR)
+            }
             return Detection(EngineType.KIRIKIRI, if (xp3Files.isNotEmpty()) 95 else 80, xp3Files.firstOrNull() ?: LAUNCH_TARGET_GAME_DIR)
         }
         if (hasOnsScript || hasOnsArchive) {
@@ -1853,6 +1876,11 @@ object EngineScanner {
             return Detection(EngineType.MINORI, 95, LAUNCH_TARGET_GAME_DIR, MINORI_MODULE_ALIAS)
         }
         return UNKNOWN_DETECTION
+    }
+
+    private fun isLaunchableRootExe(lowerName: String): Boolean {
+        val stem = lowerName.removeSuffix(".exe")
+        return ROOT_EXE_NOISE_KEYWORDS.none { stem.contains(it) }
     }
 
     /** UK2 `.MES` 头判定（读到内容时使用）。 */

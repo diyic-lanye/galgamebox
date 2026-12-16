@@ -106,7 +106,7 @@ object EngineSettingsStore {
     const val KEY_XSYS4_JOYPAD = "xsys4_joypad"
     const val KEY_XSYS4_MSGSKIP_DELAY = "xsys4_msgskip_delay"
 
-    // Winlator 外置启动（YU-RIS / CatSystem2 / PC 经 Winlator 跳转时的下发参数）
+    // Winlator 外置启动（YU-RIS / CatSystem2 / 新一代 Kirikiri / PC 经 Winlator 跳转时的下发参数）
     const val KEY_WINLATOR_CONTAINER_ID = "winlator_container_id"
     const val KEY_WINLATOR_CONTAINER_NAME = "winlator_container_name"
     const val KEY_WINLATOR_GRAPHICS_DRIVER = "winlator_graphics_driver"
@@ -588,6 +588,10 @@ object EngineSettingsStore {
     const val XSYS4_MSGSKIP_DELAY_DEFAULT = 0
     val XSYS4_MSGSKIP_DELAY_VALUES: Set<Int> = linkedSetOf(0, 100, 200, 400)
 
+    /** 新一代 Kirikiri / XRING O1 的设备适配默认值；同时用于设置项取值域，避免散落字面量。 */
+    const val WINLATOR_GRAPHICS_VORTEK_ZINK = "vortek,zink"
+    const val WINLATOR_DXWRAPPER_WINED3D = "wined3d"
+
     // Winlator 外置启动取值域（空串 = 不下发该参数，跟随容器/快捷方式配置）
     /**
      * 图形驱动固定组合：Vulkan 驱动（Turnip/Vortek）× OpenGL 驱动（Zink/VirGL/Gladio），
@@ -597,13 +601,13 @@ object EngineSettingsStore {
         "turnip,zink",
         "turnip,virgl",
         "turnip,gladio",
-        "vortek,zink",
+        WINLATOR_GRAPHICS_VORTEK_ZINK,
         "vortek,virgl",
         "vortek,gladio",
     )
 
     val WINLATOR_DXWRAPPERS: Set<String> = linkedSetOf(
-        "", "dxvk", "wined3d",
+        "", "dxvk", WINLATOR_DXWRAPPER_WINED3D,
         WinlatorContract.DXWRAPPER_WINED3D_GL,
         WinlatorContract.DXWRAPPER_WINED3D_GDI,
     )
@@ -1169,8 +1173,9 @@ object EngineSettingsStore {
     // ---------- Winlator 外置启动 ----------
 
     /**
-     * Winlator 外置启动下发参数（YU-RIS / CatSystem2 / PC 共用）。
-     * 空串/0/false 表示不下发对应 extra，交由 Winlator 按容器配置与回退链处理。
+     * Winlator 外置启动下发参数（YU-RIS / CatSystem2 / 新一代 Kirikiri / PC 共用）。
+     * 空串/0/false 表示不下发对应 extra，交由 Winlator 按容器配置与回退链处理；
+     * 新一代 Kirikiri 在「跟随全局」模式下的空白图形驱动/图形加速由解析器补设备默认。
      */
     data class Winlator(
         var containerId: Int = 0,

@@ -102,6 +102,7 @@ object EnginePluginBootstrap {
             EngineType.SOFTPAL,
             EngineType.YURIS,
             EngineType.CATSYSTEM2,
+            EngineType.KIRIKIRI_WINLATOR,
             EngineType.PC,
             EngineType.ANDROID_APP,
             EngineType.RPGMAKER,

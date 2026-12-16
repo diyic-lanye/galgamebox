@@ -65,7 +65,7 @@ internal fun engineSettingsKindOf(engine: EngineType): EngineSettingsKind? = whe
     EngineType.XSYS4 -> EngineSettingsKind.XSYS4
     EngineType.PSP -> EngineSettingsKind.PPSSPP
     EngineType.YURIS -> EngineSettingsKind.YURIS
-    EngineType.CATSYSTEM2, EngineType.PC -> EngineSettingsKind.WINLATOR
+    EngineType.CATSYSTEM2, EngineType.KIRIKIRI_WINLATOR, EngineType.PC -> EngineSettingsKind.WINLATOR
     EngineType.NINTENDO_SWITCH,
     EngineType.RUNTIME_MODULE,
     EngineType.ANDROID_APP,

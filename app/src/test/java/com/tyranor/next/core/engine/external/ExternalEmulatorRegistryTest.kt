@@ -23,6 +23,10 @@ class ExternalEmulatorRegistryTest {
         assertEquals("org.yuzu.yuzu_emu.activities.EmulationActivity", switch?.activityName)
         assertEquals("application/octet-stream", switch?.mime)
         assertFalse(switch?.grantWrite == true)
+
+        val kirikiriWinlator = ExternalEmulatorRegistry.forEngine(EngineType.KIRIKIRI_WINLATOR)
+        assertEquals("com.winlator", kirikiriWinlator?.packageName)
+        assertEquals(EmulatorLaunchStyle.WINLATOR_EXTERNAL, kirikiriWinlator?.launchStyle)
     }
 
     @Test

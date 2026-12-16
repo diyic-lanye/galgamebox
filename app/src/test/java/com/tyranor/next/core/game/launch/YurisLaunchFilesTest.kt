@@ -305,6 +305,36 @@ class YurisLaunchFilesTest {
     }
 
     @Test
+    fun kirikiriWinlatorPrefersAsciiNamedExeOverFullwidthAndCjkWrappers() {
+        val dir = temporaryFolder.newFolder("星光咖啡馆与死神之蝶")
+        file(dir, "星光咖啡馆与死神之蝶.exe", 9000)
+        file(dir, "ＣａｆｅＳｔｅｌｌａ.exe", 8000)
+        file(dir, "CafeStella.exe", 1000)
+        file(dir, "BootStrap.exe", 300)
+
+        val exe = YurisLaunchFiles.resolveExe(
+            game(dir).copy(engine = EngineType.KIRIKIRI_WINLATOR),
+            dir.absolutePath,
+        )
+
+        assertEquals("CafeStella.exe", exe?.name)
+    }
+
+    @Test
+    fun kirikiriWinlatorDemotesKnownAsciiBootLauncherBelowCjkMain() {
+        val dir = temporaryFolder.newFolder("游戏")
+        file(dir, "游戏.exe", 1000)
+        file(dir, "BootStrap.exe", 900)
+
+        val exe = YurisLaunchFiles.resolveExe(
+            game(dir).copy(engine = EngineType.KIRIKIRI_WINLATOR),
+            dir.absolutePath,
+        )
+
+        assertEquals("游戏.exe", exe?.name)
+    }
+
+    @Test
     fun returnsNullWithoutExe() {
         val dir = temporaryFolder.newFolder("MyGame")
         file(dir, "readme.txt", 10)

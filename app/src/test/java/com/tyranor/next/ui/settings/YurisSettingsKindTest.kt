@@ -13,6 +13,7 @@ class YurisSettingsKindTest {
     @Test
     fun catSystemAndPcStayOnWinlator() {
         assertEquals(EngineSettingsKind.WINLATOR, engineSettingsKindOf(EngineType.CATSYSTEM2))
+        assertEquals(EngineSettingsKind.WINLATOR, engineSettingsKindOf(EngineType.KIRIKIRI_WINLATOR))
         assertEquals(EngineSettingsKind.WINLATOR, engineSettingsKindOf(EngineType.PC))
     }
 }

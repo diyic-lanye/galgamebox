@@ -6,7 +6,7 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Windows 游戏主程序（.exe）解析（CatSystem2 与手动添加的 PC 游戏共用）。
+ * Windows 游戏主程序（.exe）解析（CatSystem2 / 新一代 Kirikiri 与手动添加的 PC 游戏共用）。
  *
  * 目录根下通常只有主程序与 `settings.exe` 等少量可执行文件，主程序体积明显更大但没有固定命名。
  * 解析顺序：
@@ -21,7 +21,7 @@ import java.util.Locale
 object YurisLaunchFiles {
 
     /** 干扰项关键词：出现在文件名任意位置即排除（不含扩展名）。 */
-    private val EXCLUDED_KEYWORDS = listOf(
+    internal val EXCLUDED_KEYWORDS = listOf(
         "settings", "unins", "setup", "install", "update", "updater", "patch", "crack", "keygen",
     )
 
@@ -43,7 +43,9 @@ object YurisLaunchFiles {
     /**
      * 候选（文件名 + 体积）：过滤干扰项后按「目录名匹配 → 体积降序 → 名称」排序。按 [engine] 另有：
      * - CatSystem2：额外接受 `.bin`（Runtime 可能改名/改扩展名），`cs2` 排到最前；
-     * - 手动添加的 PC 游戏：安装程序和崩溃处理程序（[PC_INSTALLER_STEM_RE]）排到最后，不论目录名和体积。
+     * - 手动添加的 PC 游戏：安装程序和崩溃处理程序（[PC_INSTALLER_STEM_RE]）排到最后，不论目录名和体积；
+     * - 新一代 Kirikiri：ASCII 文件名的 exe 排在非 ASCII 文件名之前（含全角/补充平面字符；不保证识别原版），
+     *   并把 BootStrap/BootMenu 这类辅助启动器再排后；除非用户手动指定启动文件。
      */
     fun candidatesOf(
         entries: List<LaunchFileEntry>,
@@ -93,15 +95,20 @@ object YurisLaunchFiles {
     ): List<LaunchFileEntry> {
         val normalizedDir = normalizeName(dirName)
         return exes.sortedWith(
-            compareBy<LaunchFileEntry> { engine == EngineType.PC && isPcInstaller(it.name) }.thenBy { candidate ->
-                val stem = normalizeName(candidate.name.substringBeforeLast('.'))
-                when {
-                    engine == EngineType.CATSYSTEM2 && stem == "cs2" -> 0
-                    normalizedDir.isNotEmpty() && stem == normalizedDir -> 1
-                    normalizedDir.isNotEmpty() && (stem.contains(normalizedDir) || normalizedDir.contains(stem)) -> 2
-                    else -> 3
-                }
-            }.thenByDescending { it.size }
+            compareBy<LaunchFileEntry> { engine == EngineType.PC && isPcInstaller(it.name) }
+                // 新一代 Kirikiri 的中文补丁包常在原版 ASCII 主程序之外再放一个 CJK 包装 exe；
+                // 在 Winlator 上实测优先 ASCII 命名的主程序；已知辅助启动器再排后。
+                .thenBy { engine == EngineType.KIRIKIRI_WINLATOR && isWinlatorKirikiriAuxiliary(it.name) }
+                .thenBy { engine == EngineType.KIRIKIRI_WINLATOR && hasNonAsciiChar(it.name) }
+                .thenBy { candidate ->
+                    val stem = normalizeName(candidate.name.substringBeforeLast('.'))
+                    when {
+                        engine == EngineType.CATSYSTEM2 && stem == "cs2" -> 0
+                        normalizedDir.isNotEmpty() && stem == normalizedDir -> 1
+                        normalizedDir.isNotEmpty() && (stem.contains(normalizedDir) || normalizedDir.contains(stem)) -> 2
+                        else -> 3
+                    }
+                }.thenByDescending { it.size }
                 .thenBy { it.name.lowercase(Locale.ROOT) },
         )
     }
@@ -109,4 +116,9 @@ object YurisLaunchFiles {
     /** 归一化：仅保留字母数字（小写），用于目录名与 exe 名的宽松比较。 */
     private fun normalizeName(value: String): String =
         value.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+
+    private fun hasNonAsciiChar(value: String): Boolean = value.any { it.code > 0x7F }
+
+    private fun isWinlatorKirikiriAuxiliary(value: String): Boolean =
+        value.substringBeforeLast('.').lowercase(Locale.ROOT) in setOf("bootstrap", "bootmenu")
 }
