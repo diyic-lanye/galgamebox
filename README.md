@@ -100,6 +100,7 @@
 - 游戏目录需位于 Android 可访问的本地存储，并通过系统文件选择器（SAF）授权。需要直接读取共享存储的引擎会在权限不足时引导授权：Android 8–10 使用系统的应用存储权限，Android 11 及以上使用「所有文件访问」。Android 10 的「下载」入口可通过 MediaStore 解析已索引的本地游戏目录。
 - 实际兼容性取决于游戏使用的引擎版本、封包/加密方式和脚本特性；特殊修改版可能需要调整引擎设置或补丁。
 - Artemis 官方内核遇到黑屏、提示缺少 brandlogo 或没有标题画面时，可在单游戏设置里执行「引擎设置 → 添加基础补丁」；补丁会解出启动脚本和 `pc/` 下的常见图片（png/jpg/jpeg/bmp/webp），并保留已有的松散脚本与图片。也可以把该游戏的自动补丁设为自动，启动时自动补齐；旧版补丁目录升级后会再自动补一次。
+- CMVS / Ethornell (BGI) / Artemis 若原生宿主启动失败，可在 Winlator 全局引擎设置中开启对应的 Winlator 兜底；默认 CMVS 与 Artemis 开启，BGI 为中文补丁打包按需开启。兜底会优先选择中文 exe（CMVS 的 `cmvs32_CHS.exe`，BGI 的 `chs` / `cn` / `zh` 后缀），Artemis 默认使用 `ja_JP.UTF-8`；存档由 Winlator 容器管理。
 - 内置宿主 FVP、Siglus、Ethornell / BGI、Sena / SoftPAL 与 Framebuffer（RealLive / AVG32 / UK2）的帧循环按平均约 35 FPS 上限节流；KiriKiri（仅 Kirikiroid2 内核）默认 FPS 限制为 35，可选 60 / 45 / 30 / 15；EasyRPG 与 YU-RIS 默认帧率上限也设为 35，但仍可调高。其他内置宿主（ONS、XSystem35 / 4、SystemNNN、Tyrano / RPG Maker 网页宿主、Artemis、CMVS）、全部外置模块、模拟器与 Winlator 路径不在本上限内，需由各自宿主/运行库继续实现。
 
 ### 诊断日志

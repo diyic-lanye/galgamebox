@@ -66,6 +66,26 @@ object ExternalEmulatorRegistry {
         ),
     )
 
+    /**
+     * CMVS / BGI / Artemis 的 Winlator 兜底目标。它们通常有内置宿主，只有在用户开启
+     * [EngineSettingsStore.Winlator.fallbackEngines] 对应项时才由 [EngineLauncher] 显式选用；
+     * 不加入 [targets]，因此普通 [forEngine] 识别仍保持原生宿主。
+     */
+    val winlatorFallbackTarget: EmulatorTarget = EmulatorTarget(
+        engines = listOf(
+            EngineType.CMVS,
+            EngineType.ETHORNELL,
+            EngineType.ARTEMIS,
+        ),
+        displayNameRes = R.string.engine_emulator_winlator,
+        packageName = WinlatorContract.PACKAGE_NAME,
+        activityName = WinlatorContract.ACTIVITY_NAME,
+        mime = "*/*",
+        grantWrite = false,
+        installUrl = "https://github.com/Weiss-UltimateSavior/RinneMobile/releases/download/test/Winlator-CN.apk",
+        launchStyle = EmulatorLaunchStyle.WINLATOR_EXTERNAL,
+    )
+
     /** 该引擎是否由外置模拟器/模拟器跳转承载（PSP / Switch / YURIS）。 */
     fun forEngine(engine: EngineType): EmulatorTarget? = targets.firstOrNull { it.supports(engine) }
 

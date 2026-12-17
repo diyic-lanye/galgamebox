@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- 新增内置引擎的 Winlator 兜底路由：Winlator 全局设置中可按 CMVS、Ethornell / BGI、Artemis 开启；默认 CMVS 与 Artemis 开启，BGI 默认关闭、中文补丁打包按需开启。开启后 App 在 Ethornell 原生会话抢占和内置宿主分流前把游戏交给独立 Winlator 兜底目标（不进入普通 `forEngine` 识别），主程序优先用户指定的启动文件；CMVS 优先 `cmvs32_CHS.exe` / `cmvs32.exe`，BGI 优先 `chs` / `cn` / `zh` 后缀，Artemis 空白 `LC_ALL` 默认 `ja_JP.UTF-8`。新增策略、exe 选择、注册表和设置默认值 JVM 回归；实机通过 App 路由启动 Tianzui（CMVS）、NukitashiClean / Henpri（Artemis）、AmazingGrace（BGI 中文）并进入 Winlator 顶层，其中 BGI 需先开启开关。
+
 - 修复 Unity 经 Winlator 启动时标题/菜单点击无响应：Winlator 外置启动协议新增 `exec_args` 透传，Unity 启动默认附加 `-screen-width 1920 -screen-height 1080 -screen-fullscreen 1`，让游戏以 1080p 原生窗口运行，避免 720p 窗口经 Winlator 铺满后输入命中与坐标错位；同时修复 Winlator 侧 force-fit 渲染子窗口的父窗口聚焦与全屏窗口命中。实机《苍之彼方的四重奏》由 App 路由进入正文，清洁构建 5 分钟、100 次点击期间顶层保持 XServer、`Aokana.exe` 存活；此前无输入时仅能停在标题。
 
 - 新增 Unity PC 构建的自动识别与 Winlator 承载：扫描到根目录 `UnityPlayer.dll`、可启动 exe，以及 `GameAssembly.dll` 或 `*_Data` 时判为 `UNITY`（界面显示「Unity」），走 Winlator 目录/exe 协议；启动文件排序将 `UnityCrashHandler32/64` 等安装/崩溃处理程序排在主程序之后。XRING O1 上按与新一代 Kirikiri 相同的「跟随全局/自定义未覆盖字段才补默认」规则默认 Vortek+Zink + DXVK，且不写入容器；跟随容器/自定义显式空字段保持不下发。新增 Unity 识别与注册/映射/启动文件回归；实机以《苍之彼方的四重奏》验证 Winlator 启动，最终构建 logcat 记录实际下发 `graphicsDriver=vortek,zink`、`dxwrapper=dxvk`（记录见 `docs/Unity-Winlator-XRING-验收.md`）；`save=false` 的默认注入语义由 JVM 回归覆盖。

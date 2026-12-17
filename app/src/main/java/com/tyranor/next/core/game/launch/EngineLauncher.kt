@@ -429,6 +429,17 @@ object EngineLauncher {
         // 未知引擎（含第三方运行时模块卸载/禁用后的降级条目）不再落入 Tyrano 宿主兜底；请用户重新扫描。
         if (game.engine == EngineType.UNKNOWN) return LaunchResult.Failure.EngineUnknown
         val diagnostics = LaunchDiagnostics.current()
+        // CMVS / BGI / Artemis 的全局 Winlator 兜底：必须在 Ethornell 原生会话抢占之前分流。
+        // 仅当用户在 Winlator 全局设置里开启对应引擎时生效，普通 forEngine 识别不受影响。
+        val fallbackEngines = EngineSettingsStore.loadWinlator(context).fallbackEngines
+        if (WinlatorFallbackPolicy.shouldUse(game.engine, fallbackEngines)) {
+            return launchWindowsViaWinlator(
+                context = context,
+                game = game,
+                target = ExternalEmulatorRegistry.winlatorFallbackTarget,
+                onDispatched = onDispatched,
+            )
+        }
         if (game.engine == EngineType.ETHORNELL) {
             currentCoroutineContext().ensureActive()
             val live = EngineSessionRegistry.currentLiveGame(context, EngineSessionRegistry.HOST_ETHORNELL)
@@ -1569,8 +1580,11 @@ object EngineLauncher {
         val path = resolveGameDirectory(context, game)
         requestGameStorageAccess(context, game, path)?.let { return it }
         if (path == null) return LaunchResult.Failure.GameDirUnresolved
-        val exeName = YurisLaunchFiles.resolveExeName(game, path)
-            ?: return LaunchResult.Failure.YurisExeMissing
+        val exeName = if (game.engine in WinlatorFallbackPolicy.engines) {
+            WinlatorFallbackPolicy.resolveExeName(game, path)
+        } else {
+            YurisLaunchFiles.resolveExeName(game, path)
+        } ?: return LaunchResult.Failure.YurisExeMissing
         currentCoroutineContext().ensureActive()
         val winlator = EngineSettingsResolver.resolve(context, game, path).winlator
         val result = ExternalEmulatorLauncher.launchWinlator(
@@ -1585,7 +1599,7 @@ object EngineLauncher {
                 graphicsDriver = winlator.graphicsDriver,
                 dxwrapper = winlator.dxwrapper,
                 screenSize = winlator.screenSize,
-                lcAll = winlator.lcAll,
+                lcAll = WinlatorFallbackPolicy.lcAll(game.engine, winlator.lcAll),
                 tz = winlator.tz,
                 box64Preset = winlator.box64Preset,
                 execArgs = UnityWinlatorArgs.execArgs(game.engine, winlator.screenSize),

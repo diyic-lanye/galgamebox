@@ -41,6 +41,20 @@ class ExternalEmulatorRegistryTest {
     }
 
     @Test
+    fun fallbackTargetIsExplicitAndDoesNotHijackNormalDispatch() {
+        assertNull(ExternalEmulatorRegistry.forEngine(EngineType.CMVS))
+        assertNull(ExternalEmulatorRegistry.forEngine(EngineType.ETHORNELL))
+        assertNull(ExternalEmulatorRegistry.forEngine(EngineType.ARTEMIS))
+        assertTrue(ExternalEmulatorRegistry.winlatorFallbackTarget.supports(EngineType.CMVS))
+        assertTrue(ExternalEmulatorRegistry.winlatorFallbackTarget.supports(EngineType.ETHORNELL))
+        assertTrue(ExternalEmulatorRegistry.winlatorFallbackTarget.supports(EngineType.ARTEMIS))
+        assertEquals(
+            EmulatorLaunchStyle.WINLATOR_EXTERNAL,
+            ExternalEmulatorRegistry.winlatorFallbackTarget.launchStyle,
+        )
+    }
+
+    @Test
     fun targetsHaveInstallUrlAndDisplayName() {
         ExternalEmulatorRegistry.targets.forEach { target ->
             assertTrue(target.installUrl.startsWith("http"))

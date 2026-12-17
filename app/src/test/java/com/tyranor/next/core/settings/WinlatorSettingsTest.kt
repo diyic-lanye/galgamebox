@@ -8,6 +8,14 @@ import org.junit.Test
  */
 class WinlatorSettingsTest {
 
+    /** 默认只兜底 CMVS/Artemis；BGI 保持原生优先，需用户显式开启。 */
+    @Test
+    fun fallbackEnginesDefaultToCmvAndArtemisOnly() {
+        val defaults = EngineSettingsStore.Winlator().fallbackEngines
+        assertEquals(setOf("CMVS", "ARTEMIS"), defaults)
+        assertEquals(setOf("CMVS", "ETHORNELL", "ARTEMIS"), EngineSettingsStore.WINLATOR_FALLBACK_ENGINE_NAMES)
+    }
+
     /** 图形驱动仅接受固定 Vulkan/OpenGL 组合，非法值回退到容器配置。 */
     @Test
     fun graphicsDriverOnlyAcceptsFixedVulkanOpenGlCombinations() {

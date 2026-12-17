@@ -143,7 +143,7 @@ class WinlatorSettingsMigrationTest {
 
         private val preferences = proxy<SharedPreferences> { method, args ->
             when (method) {
-                "getInt", "getString", "getBoolean" -> values[args[0] as String] ?: args[1]
+                "getInt", "getString", "getBoolean", "getStringSet" -> values[args[0] as String] ?: args[1]
                 "getAll" -> values.toMap()
                 "edit" -> editor()
                 else -> error(method)
@@ -160,7 +160,7 @@ class WinlatorSettingsMigrationTest {
             lateinit var editor: SharedPreferences.Editor
             editor = proxy { method, args ->
                 when (method) {
-                    "putInt", "putString", "putBoolean" -> editor.also { edits[args[0] as String] = args[1] }
+                    "putInt", "putString", "putBoolean", "putStringSet" -> editor.also { edits[args[0] as String] = args[1] }
                     "remove" -> editor.also { edits[args[0] as String] = null }
                     "apply" -> {
                         beforeApply()

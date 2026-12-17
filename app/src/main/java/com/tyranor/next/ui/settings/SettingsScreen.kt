@@ -2060,6 +2060,29 @@ internal fun WinlatorGlobalSettingsCard(
             checked = winlator.save,
             onCheckedChange = { onWinlator(winlator.copy(save = it)) },
         )
+        fun setFallback(engine: String, enabled: Boolean) {
+            val next = winlator.fallbackEngines.toMutableSet()
+            if (enabled) next += engine else next -= engine
+            onWinlator(winlator.copy(fallbackEngines = next))
+        }
+        SwitchPreference(
+            title = stringResource(R.string.engine_settings_winlator_fallback_cmvs_title),
+            summary = stringResource(R.string.engine_settings_winlator_fallback_cmvs_summary),
+            checked = "CMVS" in winlator.fallbackEngines,
+            onCheckedChange = { setFallback("CMVS", it) },
+        )
+        SwitchPreference(
+            title = stringResource(R.string.engine_settings_winlator_fallback_bgi_title),
+            summary = stringResource(R.string.engine_settings_winlator_fallback_bgi_summary),
+            checked = "ETHORNELL" in winlator.fallbackEngines,
+            onCheckedChange = { setFallback("ETHORNELL", it) },
+        )
+        SwitchPreference(
+            title = stringResource(R.string.engine_settings_winlator_fallback_artemis_title),
+            summary = stringResource(R.string.engine_settings_winlator_fallback_artemis_summary),
+            checked = "ARTEMIS" in winlator.fallbackEngines,
+            onCheckedChange = { setFallback("ARTEMIS", it) },
+        )
         val noteColor = if (com.tyranor.next.theme.LocalShelfBookLeaf.current) {
             com.tyranor.next.theme.CurrentBookPaperPalette.inkSecondary
         } else {

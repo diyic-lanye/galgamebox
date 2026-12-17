@@ -117,6 +117,15 @@ object EngineSettingsStore {
     const val KEY_WINLATOR_BOX64_PRESET = "winlator_box64_preset"
     const val KEY_WINLATOR_SAVE = "winlator_save"
 
+    /** 全局引擎→Winlator 兜底开关（值为 EngineType.name；仅对 CMVS/BGI/Artemis 生效）。 */
+    const val KEY_WINLATOR_FALLBACK_ENGINES = "winlator_fallback_engines"
+
+    /** 允许启用 Winlator 兜底的引擎；暂不包含 Unity/Kirikiri 等已有专属 Winlator 路由的引擎。 */
+    val WINLATOR_FALLBACK_ENGINE_NAMES: Set<String> = setOf("CMVS", "ETHORNELL", "ARTEMIS")
+
+    /** 新安装默认：CMVS 与 Artemis 原生宿主在 XRING/Mali 上已有失败记录，默认走 Winlator；BGI 由用户按需开启。 */
+    val WINLATOR_FALLBACK_DEFAULT_ENGINES: Set<String> = setOf("CMVS", "ARTEMIS")
+
     // Ren'Py 外置模块（settings extra 的 renpy 节；cheats 发 app 节，键名与 RenPyConfigurationParser 一致）
     const val KEY_RENPY_CHEATS = "renpy_cheats"
     const val KEY_RENPY_HW_VIDEO = "renpy_hw_video"
@@ -1188,6 +1197,11 @@ object EngineSettingsStore {
         var tz: String = "",
         var box64Preset: String = "",
         var save: Boolean = false,
+        /**
+         * 虽然原生宿主存在，但已知在该引擎上会黑屏/崩溃时，允许改走 Winlator 的引擎名集合。
+         * 默认只兜底 CMVS 与 Artemis（两者在 XRING/Mali 上已有原生失败记录）；BGI 由用户按需开启。
+         */
+        var fallbackEngines: Set<String> = WINLATOR_FALLBACK_DEFAULT_ENGINES,
     )
 
     fun loadWinlator(c: Context): Winlator = withWinlatorPrefs(c) { p ->
@@ -1210,6 +1224,9 @@ object EngineSettingsStore {
                 normalizeWinlatorBox64Preset(p.getString(KEY_WINLATOR_BOX64_PRESET, d.box64Preset))
             },
             save = p.getBoolean(KEY_WINLATOR_SAVE, d.save),
+            fallbackEngines = p.getStringSet(KEY_WINLATOR_FALLBACK_ENGINES, d.fallbackEngines)
+                ?.filter { it in WINLATOR_FALLBACK_ENGINE_NAMES }?.toSet()
+                ?: d.fallbackEngines,
         )
     }
 
@@ -1241,6 +1258,10 @@ object EngineSettingsStore {
             putString(KEY_WINLATOR_TZ, normalizeWinlatorTz(w.tz))
             putString(KEY_WINLATOR_BOX64_PRESET, normalizeWinlatorBox64Preset(w.box64Preset))
             putBoolean(KEY_WINLATOR_SAVE, w.save)
+            putStringSet(
+                KEY_WINLATOR_FALLBACK_ENGINES,
+                w.fallbackEngines.filter { it in WINLATOR_FALLBACK_ENGINE_NAMES }.toSet(),
+            )
         }.apply()
     }
 
