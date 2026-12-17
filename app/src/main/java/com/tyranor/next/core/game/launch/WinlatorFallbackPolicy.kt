@@ -8,6 +8,7 @@ import com.core.engine.EngineSessionRegistry
 import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.engine.external.ExternalEmulatorLauncher
 import com.tyranor.next.core.engine.external.ExternalEmulatorRegistry
+import com.tyranor.next.core.game.model.GamePathUtils
 import com.tyranor.next.core.game.model.ScanGame
 import com.tyranor.next.core.settings.EngineSettingsStore
 import java.io.File
@@ -41,8 +42,42 @@ object WinlatorFallbackPolicy {
      * 实际启动却因原生宿主占用退回原生”的不一致。
      */
     fun shouldUseForGame(context: Context, game: ScanGame, fallbackEngines: Set<String>): Boolean {
-        if (!shouldUse(context, game.engine, fallbackEngines)) return false
-        return !nativeHostBusy(context, game.engine)
+        val explicit = shouldUse(game.engine, fallbackEngines)
+        val automatic = when (game.engine) {
+            EngineType.ETHORNELL -> isChineseBgiPackaging(context, game)
+            else -> false
+        }
+        val installed = isWinlatorInstalled(context)
+        val busy = nativeHostBusy(context, game.engine)
+        if (!explicit && !automatic) return false
+        if (!installed) return false
+        return !busy
+    }
+
+    /**
+     * BGI 中文包即使未开启“强制全部 BGI”也应自动走 Winlator，否则用户会看到原生 loader 缺失/黑屏。
+     * 只看根目录 exe 名和 ENIGMA 标记，不改写任何文件；日文原版仍保留原生。
+     */
+    fun isChineseBgiPackaging(context: Context, game: ScanGame): Boolean {
+        if (game.engine != EngineType.ETHORNELL) return false
+        val path = GamePathUtils.safUriToPath(game.uri)
+        return path?.let(::isChineseBgiPackaging) ?: false
+    }
+
+    fun isChineseBgiPackaging(dirPath: String): Boolean {
+        val dir = File(dirPath)
+        if (!dir.isDirectory) return false
+        val names = dir.listFiles()?.map { it.name.lowercase(Locale.ROOT) } ?: return false
+        return names.any { name ->
+            name.endsWith(".enigma1") || name.endsWith(".enigma2") ||
+                name.startsWith("saclet_cn") || isChineseBgiExecutableName(name)
+        }
+    }
+
+    private fun isChineseBgiExecutableName(fileName: String): Boolean {
+        if (!fileName.endsWith(".exe")) return false
+        val stem = fileName.substringBeforeLast('.')
+        return stem.endsWith("chs") || stem.endsWith("cn") || stem.endsWith("zh")
     }
 
     private fun nativeHostBusy(context: Context, engine: EngineType): Boolean = when (engine) {
@@ -118,8 +153,7 @@ object WinlatorFallbackPolicy {
             EngineType.ETHORNELL -> {
                 val filtered = candidates.filterNot { isBgiAuxiliary(it) }
                 val chinese = filtered.filter { name ->
-                    val stem = name.lowercase(Locale.ROOT).substringBeforeLast('.')
-                    stem.endsWith("chs") || stem.endsWith("cn") || stem.endsWith("zh")
+                    isChineseBgiExecutableName(name.lowercase(Locale.ROOT))
                 }
                 chinese.firstOrNull() ?: filtered.firstOrNull()
             }

@@ -126,6 +126,13 @@ object EngineSettingsStore {
     /** 新安装默认：不在未确认 Winlator 可用时静默改变原生路由；由用户按引擎显式开启。 */
     val WINLATOR_FALLBACK_DEFAULT_ENGINES: Set<String> = emptySet()
 
+    /**
+     * 读取时的设备默认：XRING O1 上 CMVS 原生已在 Mali 崩溃，默认把 CMVS 开关置为开启
+     * （UI 可见、可关闭，且仍要求 Winlator 已安装）；其他设备默认关闭。
+     */
+    fun defaultWinlatorFallbackEngines(xringO1: Boolean): Set<String> =
+        if (xringO1) setOf("CMVS") else WINLATOR_FALLBACK_DEFAULT_ENGINES
+
     // Ren'Py 外置模块（settings extra 的 renpy 节；cheats 发 app 节，键名与 RenPyConfigurationParser 一致）
     const val KEY_RENPY_CHEATS = "renpy_cheats"
     const val KEY_RENPY_HW_VIDEO = "renpy_hw_video"
@@ -1208,6 +1215,7 @@ object EngineSettingsStore {
         // 组合期间只读。首次保存前，同名旧键按容器默认值解析，避免把旧值写回新配置。
         val legacyPending = p.getInt(KEY_WINLATOR_LEGACY_CLEANED, 0) < WINLATOR_LEGACY_CLEAN_VERSION
         val d = Winlator()
+        val fallbackDefault = defaultWinlatorFallbackEngines(XringOptimization.isXringO1())
         Winlator(
             containerId = p.getInt(KEY_WINLATOR_CONTAINER_ID, d.containerId).coerceAtLeast(0),
             containerName = p.getString(KEY_WINLATOR_CONTAINER_NAME, d.containerName).orEmpty().trim(),
@@ -1224,9 +1232,9 @@ object EngineSettingsStore {
                 normalizeWinlatorBox64Preset(p.getString(KEY_WINLATOR_BOX64_PRESET, d.box64Preset))
             },
             save = p.getBoolean(KEY_WINLATOR_SAVE, d.save),
-            fallbackEngines = p.getStringSet(KEY_WINLATOR_FALLBACK_ENGINES, d.fallbackEngines)
+            fallbackEngines = p.getStringSet(KEY_WINLATOR_FALLBACK_ENGINES, null)
                 ?.filter { it in WINLATOR_FALLBACK_ENGINE_NAMES }?.toSet()
-                ?: d.fallbackEngines,
+                ?: fallbackDefault,
         )
     }
 

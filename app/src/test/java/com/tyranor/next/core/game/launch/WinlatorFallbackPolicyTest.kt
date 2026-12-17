@@ -63,6 +63,23 @@ class WinlatorFallbackPolicyTest {
     }
 
     @Test
+    fun chineseBgiPackagingIsDetectedByNameOrEnigmaMarker() {
+        val byExe = temp.newFolder("BGI-chs-auto")
+        temp.newFile("BGI-chs-auto/amegure.exe")
+        temp.newFile("BGI-chs-auto/amegure_chs.exe")
+        assertTrue(WinlatorFallbackPolicy.isChineseBgiPackaging(byExe.path))
+
+        val byMarker = temp.newFolder("BGI-enigma-auto")
+        temp.newFile("BGI-enigma-auto/amegure.exe")
+        temp.newFile("BGI-enigma-auto/scenario.enigma1")
+        assertTrue(WinlatorFallbackPolicy.isChineseBgiPackaging(byMarker.path))
+
+        val japanese = temp.newFolder("BGI-jp-auto")
+        temp.newFile("BGI-jp-auto/amegure.exe")
+        assertFalse(WinlatorFallbackPolicy.isChineseBgiPackaging(japanese.path))
+    }
+
+    @Test
     fun bgiWithoutChineseExecutableStillUsesApprovedMainExecutable() {
         val dir = temp.newFolder("BGI-jp")
         for (name in listOf("amegure.exe", "BHVC.exe", "Setup.exe", "Uninstaller.exe")) {

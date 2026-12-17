@@ -8,10 +8,12 @@ import org.junit.Test
  */
 class WinlatorSettingsTest {
 
-    /** 兜底默认关闭，避免升级时在未确认 Winlator 可用的设备上静默改变原生路由。 */
+    /** 兜底默认关闭；仅 XRING O1 读取时默认打开 CMVS，且只接受已知引擎名。 */
     @Test
     fun fallbackEnginesDefaultToEmptyAndOnlyKnownNamesAreAccepted() {
         assertEquals(emptySet<String>(), EngineSettingsStore.Winlator().fallbackEngines)
+        assertEquals(emptySet<String>(), EngineSettingsStore.defaultWinlatorFallbackEngines(xringO1 = false))
+        assertEquals(setOf("CMVS"), EngineSettingsStore.defaultWinlatorFallbackEngines(xringO1 = true))
         assertEquals(setOf("CMVS", "ETHORNELL", "ARTEMIS"), EngineSettingsStore.WINLATOR_FALLBACK_ENGINE_NAMES)
     }
 

@@ -522,10 +522,10 @@
     <string name="engine_settings_winlator_box64_preset_title">Box64 プリセット</string>
     <string name="engine_settings_winlator_save_title">コンテナ設定に書き込む</string>
     <string name="engine_settings_winlator_save_summary">今回のパラメータを Winlator のコンテナ設定に書き込み（save=true）、恒久的に適用します</string>
-    <string name="engine_settings_winlator_fallback_cmvs_title">CMVS を Winlator でフォールバック</string>
-    <string name="engine_settings_winlator_fallback_cmvs_summary">一部の Mali 端末でネイティブ CMVS がクラッシュするため、有効時は Winlator を優先します（既定で無効、Winlator のインストールが必要）</string>
-    <string name="engine_settings_winlator_fallback_bgi_title">BGI を Winlator でフォールバック</string>
-    <string name="engine_settings_winlator_fallback_bgi_summary">中国語パッチの実行ファイルを優先します。日本語版でネイティブが動く場合はオフ推奨（既定で無効）</string>
+    <string name="engine_settings_winlator_fallback_cmvs_title">CMVS を強制的に Winlator で実行</string>
+    <string name="engine_settings_winlator_fallback_cmvs_summary">XRING では既定で有効。有効にすると全端末で Winlator を強制します（オフでネイティブを維持、Winlator のインストールが必要）</string>
+    <string name="engine_settings_winlator_fallback_bgi_title">BGI を強制的に Winlator で実行</string>
+    <string name="engine_settings_winlator_fallback_bgi_summary">中国語パッチパッケージは自動的にフォールバックします。有効にすると全 BGI（日本語版含む）を Winlator に強制します（既定で無効、Winlator のインストールが必要）</string>
     <string name="engine_settings_winlator_fallback_artemis_title">Artemis を Winlator でフォールバック</string>
     <string name="engine_settings_winlator_fallback_artemis_summary">ja_JP.UTF-8 を自動使用します。ネイティブ起動が黒画面になるときに有効（既定で無効、Winlator のインストールが必要）</string>
     <string name="engine_settings_winlator_note">外部 Winlator で起動するゲーム（CatSystem2 / 新世代 Kirikiri / Unity / 手動追加の PC）にのみ適用されます。下のエンジンフォールバックを有効にすると、CMVS / BGI / Artemis もこのページの設定で Winlator から起動します。Winlator が未インストールの場合はネイティブホストを維持します。パラメータはジャンプ時に送信され、空欄の項目は通常コンテナ設定に従います。「グローバルに従う」モードでは、新世代 Kirikiri / Unity の空欄のグラフィックドライバー/グラフィックアクセラレーションにデバイス/エンジン既定値（XRING O1 は Vortek+Zink、グラフィックアクセラレーションは Kirikiri が WineD3D、Unity が DXVK）が使われ、コンテナには書き込まれません。 WineD3D + OpenGL/GDI を明示的に選ぶと WineD3D 設定全体が置き換わり、他の詳細項目は既定値になります。</string>

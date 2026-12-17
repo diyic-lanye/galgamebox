@@ -522,10 +522,10 @@
     <string name="engine_settings_winlator_box64_preset_title">Box64 预设</string>
     <string name="engine_settings_winlator_save_title">写入容器配置</string>
     <string name="engine_settings_winlator_save_summary">把本次参数写入 Winlator 容器配置（save=true），使其长期生效</string>
-    <string name="engine_settings_winlator_fallback_cmvs_title">CMVS 使用 Winlator 兜底</string>
-    <string name="engine_settings_winlator_fallback_cmvs_summary">原生 CMVS 在部分 Mali 设备上崩溃；开启后优先走 Winlator（默认关闭，需 Winlator 已安装）</string>
-    <string name="engine_settings_winlator_fallback_bgi_title">BGI 使用 Winlator 兜底</string>
-    <string name="engine_settings_winlator_fallback_bgi_summary">优先选择中文补丁 exe；日文原版建议关闭以保留原生宿主（默认关闭）</string>
+    <string name="engine_settings_winlator_fallback_cmvs_title">CMVS 强制使用 Winlator</string>
+    <string name="engine_settings_winlator_fallback_cmvs_summary">XRING 默认开启兜底；开启后所有设备强制走 Winlator（关闭可保留原生；需已安装 Winlator）</string>
+    <string name="engine_settings_winlator_fallback_bgi_title">BGI 强制使用 Winlator</string>
+    <string name="engine_settings_winlator_fallback_bgi_summary">中文补丁包自动兜底；开启后所有 BGI（含日文原版）强制走 Winlator（默认关闭，需已安装 Winlator）</string>
     <string name="engine_settings_winlator_fallback_artemis_title">Artemis 使用 Winlator 兜底</string>
     <string name="engine_settings_winlator_fallback_artemis_summary">自动使用 ja_JP.UTF-8；原生宿主黑屏时开启（默认关闭，需 Winlator 已安装）</string>
     <string name="engine_settings_winlator_note">仅对经外置 Winlator 启动的游戏生效（CatSystem2 / 新一代 Kirikiri / Unity / 手动添加的 PC）；开启下方引擎兜底后，CMVS / BGI / Artemis 也按本页参数由 Winlator 启动，未安装 Winlator 时自动保留原生宿主。参数在跳转时下发，留空项通常跟随容器配置。在「跟随全局」模式下，新一代 Kirikiri / Unity 的空白图形驱动/图形加速会使用设备/引擎默认（XRING O1 默认 Vortek+Zink；图形加速 Kirikiri 默认 WineD3D、Unity 默认 DXVK），且不写入容器。 显式选择 WineD3D + OpenGL/GDI 会替换整项 WineD3D 配置，其它子参数使用默认值；开启「写入容器配置」时也会保存该预设。</string>
