@@ -65,10 +65,29 @@ class WinlatorFallbackPolicyTest {
     @Test
     fun bgiWithoutChineseExecutableStillUsesApprovedMainExecutable() {
         val dir = temp.newFolder("BGI-jp")
-        for (name in listOf("amegure.exe", "Setup.exe", "Uninstaller.exe")) {
+        for (name in listOf("amegure.exe", "BHVC.exe", "Setup.exe", "Uninstaller.exe")) {
             temp.newFile("BGI-jp/$name")
         }
         assertEquals("amegure.exe", WinlatorFallbackPolicy.resolveExeName(game(EngineType.ETHORNELL), dir.path))
+    }
+
+    @Test
+    fun explicitLaunchFileWinsOverEngineSpecificOrdering() {
+        val dir = temp.newFolder("Manual-entry")
+        for (name in listOf("cmvs32_CHS.exe", "cmvs32.exe", "player.exe")) {
+            temp.newFile("Manual-entry/$name")
+        }
+        val game = game(EngineType.CMVS).copy(launchFile = "player.exe")
+        assertEquals("player.exe", WinlatorFallbackPolicy.resolveExeName(game, dir.path))
+    }
+
+    @Test
+    fun artemisUsesNormalMainExecutableResolution() {
+        val dir = temp.newFolder("Henpri")
+        for (name in listOf("HENPRI.exe", "start.exe", "Bhvc.exe")) {
+            temp.newFile("Henpri/$name")
+        }
+        assertEquals("HENPRI.exe", WinlatorFallbackPolicy.resolveExeName(game(EngineType.ARTEMIS), dir.path))
     }
 
     private fun game(engine: EngineType): ScanGame =

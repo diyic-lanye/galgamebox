@@ -432,7 +432,16 @@ object EngineLauncher {
         // CMVS / BGI / Artemis 的全局 Winlator 兜底：必须在 Ethornell 原生会话抢占之前分流。
         // 仅当用户在 Winlator 全局设置里开启对应引擎时生效，普通 forEngine 识别不受影响。
         val fallbackEngines = EngineSettingsStore.loadWinlator(context).fallbackEngines
-        if (WinlatorFallbackPolicy.shouldUse(game.engine, fallbackEngines)) {
+        val fallbackRequested = WinlatorFallbackPolicy.shouldUse(context, game.engine, fallbackEngines)
+        // 原生宿主仍在运行时先走其恢复/占用检查，不因开启兜底而并行多开。
+        val nativeHostBusy = when (game.engine) {
+            EngineType.ETHORNELL ->
+                EngineSessionRegistry.currentLiveGame(context, EngineSessionRegistry.HOST_ETHORNELL) != null ||
+                    EngineSessionRegistry.isHostAlive(context, EngineSessionRegistry.HOST_ETHORNELL)
+            EngineType.CMVS -> CmvsLaunchFiles.isRunning(context)
+            else -> false
+        }
+        if (fallbackRequested && !nativeHostBusy) {
             return launchWindowsViaWinlator(
                 context = context,
                 game = game,
@@ -853,6 +862,15 @@ object EngineLauncher {
     suspend fun needsArtemisPatchConfirm(context: Context, game: ScanGame): Boolean =
         withContext(Dispatchers.IO) {
             if (game.engine != EngineType.ARTEMIS) return@withContext false
+            // Winlator 兜底直接运行原 exe，不应用原生 Artemis 基础补丁，也不应弹补丁确认。
+            if (WinlatorFallbackPolicy.shouldUse(
+                    context,
+                    EngineType.ARTEMIS,
+                    EngineSettingsStore.loadWinlator(context).fallbackEngines,
+                )
+            ) {
+                return@withContext false
+            }
             // 单游戏覆盖值走白名单校验：损坏/历史遗留的非法值回退全局，防止静默改变补丁行为
             val settings = EngineSettingsResolver.resolve(context, game, null)
             // 自研内核不做 PFS/system.ini 补丁，无需询问

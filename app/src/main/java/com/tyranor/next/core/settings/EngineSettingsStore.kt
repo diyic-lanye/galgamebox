@@ -123,8 +123,8 @@ object EngineSettingsStore {
     /** 允许启用 Winlator 兜底的引擎；暂不包含 Unity/Kirikiri 等已有专属 Winlator 路由的引擎。 */
     val WINLATOR_FALLBACK_ENGINE_NAMES: Set<String> = setOf("CMVS", "ETHORNELL", "ARTEMIS")
 
-    /** 新安装默认：CMVS 与 Artemis 原生宿主在 XRING/Mali 上已有失败记录，默认走 Winlator；BGI 由用户按需开启。 */
-    val WINLATOR_FALLBACK_DEFAULT_ENGINES: Set<String> = setOf("CMVS", "ARTEMIS")
+    /** 新安装默认：不在未确认 Winlator 可用时静默改变原生路由；由用户按引擎显式开启。 */
+    val WINLATOR_FALLBACK_DEFAULT_ENGINES: Set<String> = emptySet()
 
     // Ren'Py 外置模块（settings extra 的 renpy 节；cheats 发 app 节，键名与 RenPyConfigurationParser 一致）
     const val KEY_RENPY_CHEATS = "renpy_cheats"
@@ -1198,8 +1198,8 @@ object EngineSettingsStore {
         var box64Preset: String = "",
         var save: Boolean = false,
         /**
-         * 虽然原生宿主存在，但已知在该引擎上会黑屏/崩溃时，允许改走 Winlator 的引擎名集合。
-         * 默认只兜底 CMVS 与 Artemis（两者在 XRING/Mali 上已有原生失败记录）；BGI 由用户按需开启。
+         * 用户显式允许改走 Winlator 的引擎名集合；默认空，不在升级时静默改变原生路由。
+         * CMVS 与 Artemis 已在 XRING/Mali 上记录失败，BGI 中文打包另行按需开启。
          */
         var fallbackEngines: Set<String> = WINLATOR_FALLBACK_DEFAULT_ENGINES,
     )

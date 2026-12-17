@@ -2,7 +2,7 @@
 
 ## 未发布
 
-- 新增内置引擎的 Winlator 兜底路由：Winlator 全局设置中可按 CMVS、Ethornell / BGI、Artemis 开启；默认 CMVS 与 Artemis 开启，BGI 默认关闭、中文补丁打包按需开启。开启后 App 在 Ethornell 原生会话抢占和内置宿主分流前把游戏交给独立 Winlator 兜底目标（不进入普通 `forEngine` 识别），主程序优先用户指定的启动文件；CMVS 优先 `cmvs32_CHS.exe` / `cmvs32.exe`，BGI 优先 `chs` / `cn` / `zh` 后缀，Artemis 空白 `LC_ALL` 默认 `ja_JP.UTF-8`。新增策略、exe 选择、注册表和设置默认值 JVM 回归；实机通过 App 路由启动 Tianzui（CMVS）、NukitashiClean / Henpri（Artemis）、AmazingGrace（BGI 中文）并进入 Winlator 顶层，其中 BGI 需先开启开关。
+- 新增内置引擎的 Winlator 兜底路由：Winlator 全局设置中可按 CMVS、Ethornell / BGI、Artemis 开启；默认全部关闭；未安装 Winlator 时自动保留原生宿主；原生 ETHORNELL 或 CMVS 宿主仍存活时不重入兜底。开启后 App 在 Ethornell 原生会话抢占和内置宿主分流前把游戏交给独立 Winlator 兜底目标（不进入普通 `forEngine` 识别），主程序优先用户指定的启动文件；CMVS 优先 `cmvs32_CHS.exe` / `cmvs32.exe`，BGI 优先 `chs` / `cn` / `zh` 后缀，Artemis 空白 `LC_ALL` 默认 `ja_JP.UTF-8`。兜底会话不参与 App 的 WebDAV 存档准入（不预热或持有原生存档目录），Artemis 兜底时不弹原生基础补丁确认。新增策略、exe 选择、注册表和设置默认值 JVM 回归；实机通过 App 路由启动 Tianzui（CMVS）、NukitashiClean / Henpri（Artemis）、AmazingGrace（BGI 中文）并进入 Winlator 顶层，其中 BGI 需先开启开关。
 
 - 修复 Unity 经 Winlator 启动时标题/菜单点击无响应：Winlator 外置启动协议新增 `exec_args` 透传，Unity 启动默认附加 `-screen-width 1920 -screen-height 1080 -screen-fullscreen 1`，让游戏以 1080p 原生窗口运行，避免 720p 窗口经 Winlator 铺满后输入命中与坐标错位；同时修复 Winlator 侧 force-fit 渲染子窗口的父窗口聚焦与全屏窗口命中。实机《苍之彼方的四重奏》由 App 路由进入正文，清洁构建 5 分钟、100 次点击期间顶层保持 XServer、`Aokana.exe` 存活；此前无输入时仅能停在标题。
 

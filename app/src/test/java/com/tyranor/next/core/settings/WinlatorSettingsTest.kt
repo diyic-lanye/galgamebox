@@ -8,11 +8,10 @@ import org.junit.Test
  */
 class WinlatorSettingsTest {
 
-    /** 默认只兜底 CMVS/Artemis；BGI 保持原生优先，需用户显式开启。 */
+    /** 兜底默认关闭，避免升级时在未确认 Winlator 可用的设备上静默改变原生路由。 */
     @Test
-    fun fallbackEnginesDefaultToCmvAndArtemisOnly() {
-        val defaults = EngineSettingsStore.Winlator().fallbackEngines
-        assertEquals(setOf("CMVS", "ARTEMIS"), defaults)
+    fun fallbackEnginesDefaultToEmptyAndOnlyKnownNamesAreAccepted() {
+        assertEquals(emptySet<String>(), EngineSettingsStore.Winlator().fallbackEngines)
         assertEquals(setOf("CMVS", "ETHORNELL", "ARTEMIS"), EngineSettingsStore.WINLATOR_FALLBACK_ENGINE_NAMES)
     }
 

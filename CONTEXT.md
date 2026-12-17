@@ -346,7 +346,7 @@ _Avoid_: 全局/容器/自定义三档（易与外观档位混淆）、跟随容
 _Avoid_: 全局 Winlator 默认、引擎强制配置
 
 **Winlator 引擎兜底（Engine Winlator Fallback）**:
-内置宿主存在、但 CMVS、Ethornell / BGI 或 Artemis 在特定设备或打包上被验证会黑屏/崩溃时，改由外置 Winlator 以目录 + 主程序方式启动同一游戏目录的全局设置；按引擎开启，默认 CMVS 与 Artemis 开启，BGI 需按中文打包按需开启。它不改变三者的原生识别，也不是手动添加的 PC 游戏。
+内置宿主存在、但 CMVS、Ethornell / BGI 或 Artemis 在特定设备或打包上被验证会黑屏/崩溃时，改由外置 Winlator 以目录 + 主程序方式启动同一游戏目录的全局设置；按引擎开启，默认关闭，且仅在 Winlator 已安装时生效，不静默改变原生路由。它不改变三者的原生识别，也不是手动添加的 PC 游戏。
 _Avoid_: Winlator 版引擎、PC 入口、自动移植
 
 **导航样式（Nav Style）**:

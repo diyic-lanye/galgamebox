@@ -19,7 +19,9 @@ import com.tyranor.next.core.engine.runtime.RuntimeModuleRegistry
 import com.tyranor.next.core.game.storage.GameLibraryFacade
 import com.tyranor.next.core.game.storage.SystemNnnGameDirectory
 import com.tyranor.next.core.game.save.GameSaveException
+import com.tyranor.next.core.game.launch.WinlatorFallbackPolicy
 import com.tyranor.next.core.game.save.GameSaveManager
+import com.tyranor.next.core.settings.EngineSettingsStore
 import com.tyranor.next.core.game.save.SaveErrorCode
 import com.tyranor.runtime.systemnnn.SystemNnnHost
 import kotlinx.coroutines.CancellationException
@@ -892,6 +894,16 @@ object SaveSyncRuntime {
                 SAVE_DIRECTORY_KEY_PREFIX + directory.canonicalPath,
                 bindingIdentity = "$packageName:${saves.fingerprint}",
             )
+        }
+        // Winlator 兜底会话的存档在容器内，主 App 不应预热/持有原生存档目录：
+        // 否则会把原生存档当成当前写入目标，并在外置宿主仍运行时误判退出。
+        if (WinlatorFallbackPolicy.shouldUse(
+                context,
+                game.engine,
+                EngineSettingsStore.loadWinlator(context).fallbackEngines,
+            )
+        ) {
+            return SaveSyncLaunchAdmission.Unmanaged
         }
         if (!supportsManagedSave(game.engine)) return SaveSyncLaunchAdmission.Unmanaged
         val admission = optionalSaveSyncLaunchAdmission({ game.engine == EngineType.XSYS4 || WebDavSettingsStore.isEnabled(context) }) {
