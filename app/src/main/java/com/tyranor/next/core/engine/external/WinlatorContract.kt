@@ -49,6 +49,9 @@ object WinlatorContract {
     /** 客机时区（TZ，如 `Asia/Tokyo`）。 */
     const val EXTRA_TZ = "tz"
 
+    /** 额外启动参数（原样追加到可执行文件后，如 Unity 的 `-screen-width`）。 */
+    const val EXTRA_EXEC_ARGS = "exec_args"
+
     /** 批量覆盖配置（JSON 对象字符串，白名单见指南 §5）。 */
     const val EXTRA_OVERRIDES = "overrides"
 
@@ -75,6 +78,7 @@ object WinlatorContract {
         val lcAll: String = "",
         val tz: String = "",
         val box64Preset: String = "",
+        val execArgs: String = "",
         val save: Boolean = false,
     )
 
@@ -105,6 +109,7 @@ object WinlatorContract {
         options.box64Preset.trim().takeIf { it.isNotEmpty() }?.let {
             overrides.put(OVERRIDE_BOX64_PRESET, it)
         }
+        options.execArgs.trim().takeIf { it.isNotEmpty() }?.let { put(EXTRA_EXEC_ARGS, it) }
         if (overrides.length() > 0) put(EXTRA_OVERRIDES, overrides.toString())
         if (options.save) put(EXTRA_SAVE, true)
     }

@@ -75,6 +75,15 @@ class WinlatorContractTest {
         )
     }
 
+    /** Unity 等引擎的额外启动参数原样下发，空白值不下发。 */
+    @Test
+    fun execArgsAreForwardedWhenPresent() {
+        val args = "-screen-width 1920 -screen-height 1080 -screen-fullscreen 1"
+        val extras = WinlatorContract.extras(WinlatorContract.LaunchOptions(execArgs = "  $args  "))
+        assertEquals(args, extras[WinlatorContract.EXTRA_EXEC_ARGS])
+        assertFalse(WinlatorContract.extras(WinlatorContract.LaunchOptions(execArgs = "  ")).containsKey(WinlatorContract.EXTRA_EXEC_ARGS))
+    }
+
     /** 仅在开启保存时下发 save=true，关闭时不发送该参数。 */
     @Test
     fun saveIsSentOnlyWhenEnabled() {

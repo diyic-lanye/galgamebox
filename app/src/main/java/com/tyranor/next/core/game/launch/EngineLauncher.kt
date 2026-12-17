@@ -143,6 +143,9 @@ object EngineLauncher {
     // 前台兜底回写：引擎 finish 后约 500ms 才杀进程，轮询等待其退出的间隔与上限
     private const val SESSION_EXIT_POLL_MS = 400L
     private const val SESSION_EXIT_MAX_ATTEMPTS = 8
+    // Unity 默认以 720p 等低分辨率建窗，Winlator force-fit 下 UI 命中与事件坐标会错位，
+    // 菜单点击无响应。以 1080p 原生窗口启动可绕过该映射问题，同时满足 1080p 要求。
+    private const val UNITY_WINDOW_ARGS = "-screen-width 1920 -screen-height 1080 -screen-fullscreen 1"
     private val ARTEMIS_DEFAULT_FALLBACK_CHAIN = listOf(
         EngineSettingsStore.ART_ENGINE_V2,
         EngineSettingsStore.ART_ENGINE_V1,
@@ -1587,6 +1590,7 @@ object EngineLauncher {
                 lcAll = winlator.lcAll,
                 tz = winlator.tz,
                 box64Preset = winlator.box64Preset,
+                execArgs = if (game.engine == EngineType.UNITY) UNITY_WINDOW_ARGS else "",
                 save = winlator.save,
             ),
         )

@@ -20,6 +20,14 @@
 4. 独立对照：直接经 Winlator 外部启动 `Aokana.exe`（Vortek+Zink + DXVK）同样到达中文标题（截图 `../../../reports/shots/aokana_vortek_launch.png`）。
 5. 首次由 App 拉起 Winlator 时如果系统询问是否允许打开 Winlator CN，选择「始终允许」；之后启动不再弹。
 
+## Unity 标题/菜单输入修复（2026-12-17）
+
+- 复现：Aokana 的 Unity 2018 窗口原生为 1280×720，经 Winlator force-fit 铺满 1080p；X 窗口树中游戏窗口被挂在隐藏的 `explorer.exe` 桌面下，输入命中的是隐藏桌面/根窗口，焦点也落到桌面，标题菜单因此对触摸、鼠标与键盘均无响应。
+- App 修复：`WinlatorContract` 增加 `exec_args`；Unity 引擎经 App 启动时附加 `-screen-width 1920 -screen-height 1080 -screen-fullscreen 1`，使 Unity 以 1920×1080 原生窗口运行，绕开 force-fit 的 720p 输入映射问题。
+- Winlator 侧修复（本机测试构建）：`DesktopHelper` 将焦点归一到渲染子窗口的最近应用窗口祖先并使用全屏变换命中；`WindowManager` 为 force-fit 子窗口补充命中；`InputDeviceManager` 修正 owner-events 抓取期间的 ButtonPress 投递。
+- 验证：`I/ExternalLaunch` 记录 `execArgs` 已下发；App 路由点击「开始游戏」后进入正文（「女孩 / ……我差不多该走了」），最终清洁 Winlator 构建下 5 分钟、100 次点击期间顶层保持 XServer、`Aokana.exe` 存活。先前一次带详细输入树日志的 App 路由测试曾在约 4.5 分钟后出现 `UnityCrashHandler32.exe`；该问题尚未根因定位，后续需更长稳定性复测。
+- 说明：当前 App 按 Unity 引擎硬编码 1080p 窗口参数；后续应改为从生效分辨率推导或提供单游戏覆盖。Winlator 的 force-fit 命中修复会影响所有被动铺满窗口，仍需更多非 Unity 样本回归。
+
 ## 自动化验证
 
 - `EngineScannerUnityTest`：验证 Mono 的 `*_Data`、IL2CPP 的 `GameAssembly.dll` 两种 Unity 识别；缺少运行时载荷、只有崩溃处理程序、根目录带 `index.html` 时均按预期处理。
