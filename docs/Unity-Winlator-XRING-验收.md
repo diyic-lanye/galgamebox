@@ -9,7 +9,7 @@
 - SoC：玄戒 XRING O1；`ro.soc.manufacturer=XRing`、`ro.soc.model=O1`、`ro.board.platform=O1_asic`
 - 系统：Android 15（API 35）；fingerprint `Xiaomi/violin/violin:15/AP3A.240905.015.A2/OS2.0.203.0.VOTCNXM:user/release-keys`
 - Winlator：`com.winlator` 11.3.cn.01（versionCode 3401）
-- Tyranor Next 测试包：`com.tyranor.next.krwinlatortest`，1.80（versionCode 1080000），debug；最终 APK SHA-256 `D5D52FB6AA51802EB6DF0FB319021B3A63BA7B240A6E003938FD59B7F3BFDB3E`，大小 147,409,419 B，归档在项目根 `builds/tyranor-next-winlator-1.80-test.apk`。
+- Tyranor Next 测试包：`com.tyranor.next.krwinlatortest`，1.80（versionCode 1080000），debug；当前输入修复版 SHA-256 `8B8F62255FD3F3FD83DB2EA954BD6E405A29D66687DD62E3D87E7CEA45480AD9`，大小 147,410,694 B，归档在项目根 `builds/tyranor-next-winlator-inputfix-1.80-test.apk`。早期标题验收版 `D5D52F...FDB3E`、`builds/tyranor-next-winlator-1.80-test.apk` 保留作历史对照。
 - 测试目录：`/sdcard/galgame`；D: 原目录只读，未修改。样本为《苍之彼方的四重奏》完整版，约 9.58 GB，根目录可见 `Aokana.exe`、`UnityPlayer.dll`、`UnityCrashHandler32.exe`、`Aokana_Data/`、`Mono/`。
 
 ## 设备步骤与结果
