@@ -40,6 +40,7 @@ object EngineSettingsResolver {
         overrideJson: org.json.JSONObject?,
         engine: EngineType? = null,
         xringO1: Boolean = XringOptimization.isXringO1(),
+        compatibilityDefaults: XringOptimization.WinlatorDefaults? = null,
     ): EngineSettingsStore.Winlator {
         val override = PerGameSettingsStore.toWinlatorOverride(overrideJson)
         val mode = PerGameSettingsStore.inferWinlatorMode(overrideJson ?: org.json.JSONObject())
@@ -59,7 +60,7 @@ object EngineSettingsResolver {
         // 的字段补默认；自定义里显式空串仍表示不下发，不能被设备默认悄悄改写。
         if (mode == PerGameSettingsStore.WINLATOR_MODE_CONTAINER) return resolved
         if (engine == null) return resolved
-        val defaults = XringOptimization.winlatorDefaults(engine, xringO1)
+        val defaults = compatibilityDefaults ?: XringOptimization.winlatorDefaults(engine, xringO1)
         if (defaults == XringOptimization.WinlatorDefaults()) return resolved
         val graphicsDriverDefaultAllowed = mode == PerGameSettingsStore.WINLATOR_MODE_GLOBAL ||
             (mode == PerGameSettingsStore.WINLATOR_MODE_CUSTOM && override?.graphicsDriver == null)
@@ -459,8 +460,27 @@ object EngineSettingsResolver {
                 ExternalEmulatorRegistry.forEngine(game.engine)?.launchStyle == EmulatorLaunchStyle.WINLATOR_EXTERNAL
             ) {
                 val global = EngineSettingsStore.loadWinlator(app)
+                val compatibilityDefaults = if (
+                    game.engine == EngineType.PC && WinlatorCompatibility.isLeafPakDirectory(gameDir)
+                ) {
+                    XringOptimization.WinlatorDefaults(
+                        graphicsDriver = if (XringOptimization.isXringO1()) {
+                            EngineSettingsStore.WINLATOR_GRAPHICS_VORTEK_ZINK
+                        } else {
+                            ""
+                        },
+                        dxwrapper = EngineSettingsStore.WINLATOR_DXWRAPPER_WINED3D,
+                    )
+                } else {
+                    null
+                }
                 // 模式推断复用本函数已加载的覆盖 JSON，避免 getWinlatorMode 再走一次阻塞读。
-                resolveWinlatorSettings(global, override, game.engine)
+                resolveWinlatorSettings(
+                    global,
+                    override,
+                    game.engine,
+                    compatibilityDefaults = compatibilityDefaults,
+                )
             } else {
                 EngineSettingsStore.Winlator()
             },

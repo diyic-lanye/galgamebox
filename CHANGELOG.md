@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- Leaf PAK 兼容默认：未显式覆盖 Winlator 图形加速时，PC 目录若根层同时有 `INSTALL.INF`、根 exe 和至少两个 `.pak`，XRING O1 默认 Vortek+Zink + WineD3D；不同设备仅默认 WineD3D，图形驱动仍跟随容器。主包实测对自动收录的 Wa2 下发 `dxwrapper=wined3d`，`WA2_chs.exe` 经 App 自动 PC 路由进入 Winlator；未影响 Casablanca（`.arc`/`FileInfo.xml`）等其他 PC。
+
 - 未知 Windows 游戏自动兜底：扫描未命中任何已知引擎、但根目录有可启动 exe 且存在至少 64 MB 根文件时，自动收录为 `EngineType.PC` 并经 Winlator 启动；不改变任何已知引擎判定优先级。PC 启动文件在目录名匹配前优先 `*_chs`/`*_cn`/`*_zh` 中文补丁 exe（如 Casablanca 选 `casablanca_cn.exe` 而不是 `casablanca.exe`）。新增扫描和启动文件排序回归；主测试包重建后真实扫描发现 Casablanca、Wa2、Wa2Special 等 PC 条目，Casablanca 经 App 路由成功进入 Winlator。
 
 - 新增内置引擎的 Winlator 兜底路由：Winlator 全局设置中可按 CMVS、Ethornell / BGI、Artemis 开启；默认关闭，XRING O1 上 CMVS 默认开启；未安装 Winlator 时自动保留原生宿主；原生 ETHORNELL 或 CMVS 宿主仍存活时不重入兜底。开启后 App 在 Ethornell 原生会话抢占和内置宿主分流前把游戏交给独立 Winlator 兜底目标（不进入普通 `forEngine` 识别），主程序优先用户指定的启动文件；CMVS 优先 `cmvs32_CHS.exe` / `cmvs32.exe`，BGI 优先 `chs` / `cn` / `zh` 后缀，Artemis 空白 `LC_ALL` 默认 `ja_JP.UTF-8`。BGI 中文补丁包会按根 exe 名或 ENIGMA 标记自动判定并兜底；BGI 开关改为强制所有 BGI 走 Winlator。兜底会话不参与 App 的 WebDAV 存档准入（不预热或持有原生存档目录），存档准入与启动路由共用原生宿主/原生进程 busy 判定；Artemis 兜底时不弹原生基础补丁确认；旧版 Winlator 缺少外置启动入口时仍保留原生路由。新增策略、exe 选择、注册表和设置默认值 JVM 回归；实机通过 App 路由启动 Tianzui（CMVS）、NukitashiClean / Henpri（Artemis）、AmazingGrace（BGI 中文）并进入 Winlator 顶层，其中 BGI 需先开启开关。
