@@ -17,4 +17,12 @@ object WinlatorCompatibility {
             names.any { it.endsWith(".exe") } &&
             names.count { it.endsWith(".pak") } >= 2
     }
+
+    /** Silky's PLUS の旧 2D パッケージ（FileInfo.xml + Script.arc）は XRING で WineD3D が必要。 */
+    fun isSilkysPlusDirectory(dirPath: String?): Boolean {
+        val dir = dirPath?.takeIf { it.isNotBlank() }?.let(::File) ?: return false
+        if (!dir.isDirectory) return false
+        val names = dir.listFiles()?.map { it.name.lowercase(Locale.ROOT) } ?: return false
+        return "fileinfo.xml" in names && "script.arc" in names
+    }
 }

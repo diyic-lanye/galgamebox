@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- Silky's PLUS 兼容默认：PC 目录若根层同时有 `FileInfo.xml` 与 `Script.arc`，未显式覆盖时 XRING 默认 Vortek+Zink + WineD3D；Casablanca 自动 PC 路由通过，Apeiria 直连 WineD3D 可到标题（App 自动 PC 路由仍早退，待查）。
+
 - Leaf PAK 兼容默认：未显式覆盖 Winlator 图形加速时，PC 目录若根层同时有 `INSTALL.INF`、根 exe 和至少两个 `.pak`，XRING O1 默认 Vortek+Zink + WineD3D；不同设备仅默认 WineD3D，图形驱动仍跟随容器。主包实测对自动收录的 Wa2 下发 `dxwrapper=wined3d`，`WA2_chs.exe` 经 App 自动 PC 路由进入 Winlator；未影响 Casablanca（`.arc`/`FileInfo.xml`）等其他 PC。
 
 - 未知 Windows 游戏自动兜底：扫描未命中任何已知引擎、但根目录有可启动 exe 且存在至少 64 MB 根文件时，自动收录为 `EngineType.PC` 并经 Winlator 启动；不改变任何已知引擎判定优先级。PC 启动文件在目录名匹配前优先 `*_chs`/`*_cn`/`*_zh` 中文补丁 exe（如 Casablanca 选 `casablanca_cn.exe` 而不是 `casablanca.exe`）。新增扫描和启动文件排序回归；主测试包重建后真实扫描发现 Casablanca、Wa2、Wa2Special 等 PC 条目，Casablanca 经 App 路由成功进入 Winlator。

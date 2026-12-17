@@ -461,7 +461,9 @@ object EngineSettingsResolver {
             ) {
                 val global = EngineSettingsStore.loadWinlator(app)
                 val compatibilityDefaults = if (
-                    game.engine == EngineType.PC && WinlatorCompatibility.isLeafPakDirectory(gameDir)
+                    game.engine == EngineType.PC &&
+                    (WinlatorCompatibility.isLeafPakDirectory(gameDir) ||
+                        WinlatorCompatibility.isSilkysPlusDirectory(gameDir))
                 ) {
                     XringOptimization.WinlatorDefaults(
                         graphicsDriver = if (XringOptimization.isXringO1()) {

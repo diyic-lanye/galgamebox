@@ -24,6 +24,17 @@ class WinlatorCompatibilityTest {
     }
 
     @Test
+    fun silkysPlusDirectoryRequiresFileInfoAndScriptArc() {
+        val dir = temporaryFolder.newFolder("Apeiria")
+        dir.resolve("FileInfo.xml").writeText("silky")
+        dir.resolve("Script.arc").writeText("script")
+        assertTrue(WinlatorCompatibility.isSilkysPlusDirectory(dir.path))
+
+        dir.resolve("Script.arc").delete()
+        assertFalse(WinlatorCompatibility.isSilkysPlusDirectory(dir.path))
+    }
+
+    @Test
     fun nonLeafDirectoryIsNotMatched() {
         val dir = temporaryFolder.newFolder("Other")
         dir.resolve("game.exe").writeBytes(byteArrayOf(1))
