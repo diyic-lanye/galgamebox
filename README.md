@@ -72,7 +72,7 @@
 | SoftPAL              | `data/archive.dat`；根 `archive.dat`/`Script.src`；根 `data.pac`/`csv.pac` + 根 `koikake.exe`、根 `PAL.dll` 或根下 `dll/Pal.dll`；`File/Text/Mem/Point.dat` 至少三类。已有引擎的判据优先 | 内置 sena-rs 运行时（`libsena.so`，实验接入，支持游玩时长，连续两次返回退出） |
 | YU-RIS               | `yscfg.dat`、`pac/*.ypf`、`YS*.DLL`、`.ymv`                          | 外置宿主 APK（[Tyranor-Next-YU-RIS](https://github.com/SIRENA-Core/Tyranor-Next-YU-RIS)，0.2.0 起支持强制字体/兼容模式；字体保存共享存储原始路径） |
 | CatSystem2           | `config/startup.xml`、`*.int`、`*.cst`、`*.hg3`、`*.kcs` 等组合         | 外置 Winlator（winlator-cn）        |
-| PC（手动添加）        | 游戏页顶栏「添加 PC 游戏」选择目录并指定启动 exe（安装程序和崩溃处理程序排在候选最后，仍可手动选择） | 外置 Winlator（winlator-cn）        |
+| PC（手动添加/未知 Windows） | 游戏页顶栏「添加 PC 游戏」选择目录并指定启动 exe；或扫描未命中已知引擎但根目录有主 exe + 至少 64 MB 根文件时自动收录为 PC，优先 `*_chs`/`*_cn`/`*_zh` 主程序 | 外置 Winlator（winlator-cn）        |
 | TyranoBuilder        | `index.html`、`tyrano/`                                              | 内置 Tyrano Web 运行环境           |
 | EasyRPG              | RPG Maker 2000／2003 的 `RPG_RT.ldb` + `RPG_RT.lmt`，或 EasyRPG 格式的 `Easy_RT.edb` + `Easy_RT.emt`（同一根目录，文件名不区分大小写） | 外置 [EasyRPG 宿主 APK](https://github.com/SIRENA-Core/Tyranor-Next-EasyRPG/releases)（从引擎页下载） |
 | RPG Maker XP         | `.rgssad`、`Game.ini` + `Data/*.rxdata`                              | 外置 RPGM APK 模块               |

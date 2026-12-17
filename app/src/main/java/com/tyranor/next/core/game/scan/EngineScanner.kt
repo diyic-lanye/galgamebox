@@ -1897,6 +1897,15 @@ object EngineScanner {
         if (isUnity) {
             return Detection(EngineType.UNITY, 92, LAUNCH_TARGET_GAME_DIR)
         }
+        // 未知 Windows 引擎兜底：根目录有主 exe 且至少有一个大体积根文件时，按 PC/Winlator
+        // 收录。已知引擎规则全部优先；这是让 HuneX、M2/PSB、Leaf PAK、Silky's PLUS 等
+        // 未实现原生的 Windows 游戏至少能被扫描/手动 PC 路线之外的自动入口发现。
+        val hasLargeRootPayload = children.any {
+            !isDirectory(it) && (sizeOf(it) ?: 0L) >= 64L * 1024L * 1024L
+        }
+        if (hasRootExe && hasLargeRootPayload) {
+            return Detection(EngineType.PC, 40, LAUNCH_TARGET_GAME_DIR)
+        }
         return UNKNOWN_DETECTION
     }
 

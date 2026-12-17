@@ -107,8 +107,8 @@ _Avoid_: 全局存档目录、存档重定向
 **模块游玩时长文件（Runtime Module Playtime File）**:
 第三方 APK 运行时模块在游戏根目录发布的 `<模块包名>.tynplaytime` 文件，记录活跃片段、所属会话与按日明细。主 App 按当前运行时模块绑定导入现有游玩时长历史。
 
-**PC 游戏（手动添加）**:
-用户手动加入游戏库、经外置 Winlator 运行的 Windows 程序，不限定为已识别的视觉小说引擎家族。其运行参数属于 Winlator 设置域。
+**PC 游戏（手动添加/未知 Windows 兜底）**:
+用户手动加入游戏库、或扫描时未命中任何已知引擎但根目录有主 exe 和大体积根文件的 Windows 程序，经外置 Winlator 运行；不限定为已识别的视觉小说引擎家族。其运行参数属于 Winlator 设置域。
 _Avoid_: 未知引擎、Winlator 游戏
 
 **Kirikiri (Winlator)（KIRIKIRI_WINLATOR）**:

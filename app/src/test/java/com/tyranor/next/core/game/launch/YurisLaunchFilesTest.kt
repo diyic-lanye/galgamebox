@@ -59,6 +59,19 @@ class YurisLaunchFilesTest {
     }
 
     @Test
+    fun pcPrefersChinesePatchedExeOverDirectoryNameMatch() {
+        assertEquals(
+            listOf("casablanca_cn.exe", "casablanca.exe", "menu.exe"),
+            pcNames(
+                "Casablanca",
+                "casablanca.exe" to 1_559_040L,
+                "casablanca_cn.exe" to 1_559_552L,
+                "menu.exe" to 1_152_512L,
+            ),
+        )
+    }
+
+    @Test
     fun manualOverrideWins() {
         val dir = temporaryFolder.newFolder("MyGame")
         file(dir, "main.exe", 5000)
