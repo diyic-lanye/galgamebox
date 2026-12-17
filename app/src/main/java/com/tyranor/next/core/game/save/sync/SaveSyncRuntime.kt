@@ -897,9 +897,9 @@ object SaveSyncRuntime {
         }
         // Winlator 兜底会话的存档在容器内，主 App 不应预热/持有原生存档目录：
         // 否则会把原生存档当成当前写入目标，并在外置宿主仍运行时误判退出。
-        if (WinlatorFallbackPolicy.shouldUse(
+        if (WinlatorFallbackPolicy.shouldUseForGame(
                 context,
-                game.engine,
+                game,
                 EngineSettingsStore.loadWinlator(context).fallbackEngines,
             )
         ) {

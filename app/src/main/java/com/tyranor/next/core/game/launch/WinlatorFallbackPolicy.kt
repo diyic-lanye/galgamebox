@@ -1,7 +1,12 @@
 package com.tyranor.next.core.game.launch
 
+import android.app.ActivityManager
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import com.core.engine.EngineSessionRegistry
 import com.tyranor.next.core.engine.EngineType
+import com.tyranor.next.core.engine.external.ExternalEmulatorLauncher
 import com.tyranor.next.core.engine.external.ExternalEmulatorRegistry
 import com.tyranor.next.core.game.model.ScanGame
 import com.tyranor.next.core.settings.EngineSettingsStore
@@ -31,13 +36,50 @@ object WinlatorFallbackPolicy {
     fun shouldUse(context: Context, engine: EngineType, fallbackEngines: Set<String>): Boolean =
         shouldUse(engine, fallbackEngines) && isWinlatorInstalled(context)
 
-    fun isWinlatorInstalled(context: Context): Boolean = runCatching {
-        context.packageManager.getPackageInfo(
-            ExternalEmulatorRegistry.winlatorFallbackTarget.packageName,
-            0,
+    /**
+     * 一次启动的最终路由判断；SaveSyncRuntime 与启动编排共用，避免“存档已按外置无管理、
+     * 实际启动却因原生宿主占用退回原生”的不一致。
+     */
+    fun shouldUseForGame(context: Context, game: ScanGame, fallbackEngines: Set<String>): Boolean {
+        if (!shouldUse(context, game.engine, fallbackEngines)) return false
+        return !nativeHostBusy(context, game.engine)
+    }
+
+    private fun nativeHostBusy(context: Context, engine: EngineType): Boolean = when (engine) {
+        EngineType.ETHORNELL ->
+            EngineSessionRegistry.currentLiveGame(context, EngineSessionRegistry.HOST_ETHORNELL) != null ||
+                EngineSessionRegistry.isHostAlive(context, EngineSessionRegistry.HOST_ETHORNELL) ||
+                EthornellOperationGate.isBusy(context)
+        EngineType.CMVS -> CmvsLaunchFiles.isRunning(context)
+        EngineType.ARTEMIS -> isArtemisNativeRunning(context)
+        else -> false
+    }
+
+    private fun isArtemisNativeRunning(context: Context): Boolean = runCatching {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            ?: return@runCatching false
+        val prefix = context.packageName
+        val native = setOf(
+            prefix + ":artemis",
+            prefix + ":artemis.compat",
+            prefix + ":artemis.v6",
+            prefix + ":artemis.clean",
         )
-        true
+        manager.runningAppProcesses.orEmpty().any { it.processName in native }
     }.getOrDefault(false)
+
+    /**
+     * 既校验安装包，也校验当前安装的 Winlator 是否具备外置启动入口；旧版 Winlator 仍保留原生路由，
+     * 不要等启动后再收到 external_launch_unsupported。
+     */
+    fun isWinlatorInstalled(context: Context): Boolean {
+        val target = ExternalEmulatorRegistry.winlatorFallbackTarget
+        if (!ExternalEmulatorLauncher.isInstalled(context, target)) return false
+        val component = ComponentName(target.packageName, target.activityName)
+        return runCatching {
+            context.packageManager.resolveActivity(Intent().setComponent(component), 0) != null
+        }.getOrDefault(false)
+    }
 
     /**
      * Artemis 的 Henpri 等日文游戏在默认 locale 下会在标题后异常；复用已验证的 ja_JP.UTF-8。
