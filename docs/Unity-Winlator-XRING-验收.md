@@ -23,10 +23,10 @@
 ## Unity 标题/菜单输入修复（2026-12-17）
 
 - 复现：Aokana 的 Unity 2018 窗口原生为 1280×720，经 Winlator force-fit 铺满 1080p；X 窗口树中游戏窗口被挂在隐藏的 `explorer.exe` 桌面下，输入命中的是隐藏桌面/根窗口，焦点也落到桌面，标题菜单因此对触摸、鼠标与键盘均无响应。
-- App 修复：`WinlatorContract` 增加 `exec_args`；Unity 引擎经 App 启动时附加 `-screen-width 1920 -screen-height 1080 -screen-fullscreen 1`，使 Unity 以 1920×1080 原生窗口运行，绕开 force-fit 的 720p 输入映射问题。
+- App 修复：`WinlatorContract` 增加 `exec_args`；Unity 引擎经 App 启动时按生效分辨率附加 `-screen-width <W> -screen-height <H> -screen-fullscreen 1`（未设置时默认 1920×1080），使游戏以原生窗口运行，绕开 force-fit 的 720p 输入映射问题。
 - Winlator 侧修复（本机测试构建）：`DesktopHelper` 将焦点归一到渲染子窗口的最近应用窗口祖先并使用全屏变换命中；`WindowManager` 为 force-fit 子窗口补充命中；`InputDeviceManager` 修正 owner-events 抓取期间的 ButtonPress 投递。
 - 验证：`I/ExternalLaunch` 记录 `execArgs` 已下发；App 路由点击「开始游戏」后进入正文（「女孩 / ……我差不多该走了」），最终清洁 Winlator 构建下 5 分钟、100 次点击期间顶层保持 XServer、`Aokana.exe` 存活。先前一次带详细输入树日志的 App 路由测试曾在约 4.5 分钟后出现 `UnityCrashHandler32.exe`；该问题尚未根因定位，后续需更长稳定性复测。
-- 说明：当前 App 按 Unity 引擎硬编码 1080p 窗口参数；后续应改为从生效分辨率推导或提供单游戏覆盖。Winlator 的 force-fit 命中修复会影响所有被动铺满窗口，仍需更多非 Unity 样本回归。
+- 说明：Unity 窗口参数已从生效分辨率推导，未设置时默认 1080p；显式设置 1600×900 等会同步下发对应窗口尺寸。Winlator 的 force-fit 命中修复会影响所有被动铺满窗口，仍需更多非 Unity 样本回归。
 
 ## 自动化验证
 
