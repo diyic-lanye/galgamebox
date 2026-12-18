@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 调试构建保留 LeakCanary 能力但移除其独立桌面入口，避免用户把 “Leaks” 误认为游戏或主应用。
 - 环境依赖卡片连接独立环境包：主程序环境检查中新增“打开环境包”，由环境包一键安装缺失运行时；推荐配置路线改为读取全局兜底开关/设备策略后再显示，外部宿主、模拟器、Android 应用分别标注。
 - 产品化首批：添加游戏支持流程新增“选择 .exe 文件”（随后确认目录并预选主程序）；单游戏设置页顶部新增“推荐配置”卡片，展示识别引擎和推荐路线，并提示下方逐项手动覆盖；设置页新增“环境依赖”检查，列出 Winlator、Impacto、Minori、JoiPlay、Ren'Py 8.6、Apeiria 入口状态。
 - XRING O1 默认将 Artemis 也纳入 Winlator 兜底（此前仅 CMVS）：原生 Artemis 在设备上不稳定，NukitashiClean/Henpri 已有 Winlator 代表；樱之诗 10 周年/樱之刻等 Artemis 目录可走已验收的 Winlator 路线。UI 仍可关闭，未安装 Winlator 时保留原生。

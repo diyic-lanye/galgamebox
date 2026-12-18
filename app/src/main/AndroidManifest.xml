@@ -67,6 +67,10 @@
         android:usesCleartextTraffic="true"
         android:windowSoftInputMode="adjustResize"
         android:theme="@style/Theme.TyranorNext">
+        <!-- 调试期保留 LeakCanary 检测，但隐藏其独立桌面入口，避免普通用户误认为游戏/应用。 -->
+        <activity-alias
+            android:name="leakcanary.internal.activity.LeakLauncherActivity"
+            tools:node="remove" />
         <!-- WorkManager 首次切入后台时再按需初始化，避免进入前台时占用冷启动关键路径。 -->
         <provider
             android:name="androidx.startup.InitializationProvider"
