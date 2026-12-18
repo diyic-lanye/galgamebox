@@ -2140,4 +2140,6 @@
     <string name="recommendation_route_android">Android 应用</string>
     <string name="environment_open_pack">打开环境包</string>
     <string name="environment_pack_missing">未安装环境包，请先安装 GalgameBox 环境包</string>
+    <string name="environment_update">需要更新</string>
+    <string name="environment_component_missing">组件缺失</string>
 </resources>

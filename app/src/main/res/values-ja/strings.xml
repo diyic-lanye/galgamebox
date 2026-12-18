@@ -2140,4 +2140,6 @@
     <string name="recommendation_route_android">Android アプリ</string>
     <string name="environment_open_pack">環境パックを開く</string>
     <string name="environment_pack_missing">環境パックが未インストールです。先に GalgameBox 環境パックをインストールしてください。</string>
+    <string name="environment_update">更新が必要</string>
+    <string name="environment_component_missing">コンポーネント不足</string>
 </resources>

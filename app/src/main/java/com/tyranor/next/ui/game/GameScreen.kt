@@ -34,6 +34,7 @@ import android.util.Log
 import android.util.LruCache
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -453,7 +454,16 @@ private fun GameLibraryContent(
     var pendingExeName by rememberSaveable { mutableStateOf<String?>(null) }
     val exePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            val name = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+            val displayName = context.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+            val name = displayName ?: uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
             if (name != null && name.endsWith(".exe", ignoreCase = true)) {
                 pendingExeName = name
                 addGameStep = AddGameStep.PC

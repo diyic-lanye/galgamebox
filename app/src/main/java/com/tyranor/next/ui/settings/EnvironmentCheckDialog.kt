@@ -1,6 +1,8 @@
 package com.tyranor.next.ui.settings
 
+import android.content.ComponentName
 import android.content.Intent
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,11 +18,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tyranor.next.R
+import com.tyranor.next.core.engine.external.WinlatorContract
 import com.tyranor.next.ui.common.AppAlertDialog
 import com.tyranor.next.ui.common.DialogActionButton
 import com.tyranor.next.ui.common.DialogActionRole
 
-private data class EnvironmentComponent(val labelRes: Int, val packageName: String)
+private data class EnvironmentComponent(
+    val labelRes: Int,
+    val packageName: String,
+    val minimumVersionCode: Long = 0L,
+    val activityName: String? = null,
+)
+
+private enum class EnvironmentStatus { Ok, Update, ComponentMissing, Missing }
 
 /**
  * 一次性检查播放器依赖环境；只读检查，不自动安装外部宿主。
@@ -31,19 +41,29 @@ internal fun EnvironmentCheckDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val components = remember {
         listOf(
-            EnvironmentComponent(R.string.environment_winlator, "com.winlator"),
-            EnvironmentComponent(R.string.environment_impacto, "com.tyranor.next.impacto"),
-            EnvironmentComponent(R.string.environment_minori, "com.tyranor.next.minori"),
-            EnvironmentComponent(R.string.environment_joiplay, "cyou.joiplay.runtime.renpy.v7d7d1"),
-            EnvironmentComponent(R.string.environment_renpy86, "com.tyranor.runtime.renpy86"),
+            EnvironmentComponent(R.string.environment_winlator, "com.winlator", activityName = WinlatorContract.ACTIVITY_NAME),
+            EnvironmentComponent(R.string.environment_impacto, "com.tyranor.next.impacto", 3L),
+            EnvironmentComponent(R.string.environment_minori, "com.tyranor.next.minori", 2L),
+            EnvironmentComponent(R.string.environment_joiplay, "cyou.joiplay.runtime.renpy.v7d7d1", 10100L),
+            EnvironmentComponent(R.string.environment_renpy86, "com.tyranor.runtime.renpy86", 8060003L),
             EnvironmentComponent(R.string.environment_apeiria, "com.tyranor.bridge"),
         )
     }
-    val installed = remember(components) {
+    val statuses = remember(components) {
         components.map { component ->
-            runCatching {
-                context.packageManager.getPackageInfo(component.packageName, 0)
-            }.isSuccess
+            val info = runCatching { context.packageManager.getPackageInfo(component.packageName, 0) }.getOrNull()
+            val versionCode = if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info?.versionCode?.toLong()
+            when {
+                info == null -> EnvironmentStatus.Missing
+                (versionCode ?: 0L) < component.minimumVersionCode -> EnvironmentStatus.Update
+                component.activityName != null && runCatching {
+                    context.packageManager.resolveActivity(
+                        Intent().setComponent(ComponentName(component.packageName, component.activityName)),
+                        0,
+                    ) == null
+                }.getOrDefault(false) -> EnvironmentStatus.ComponentMissing
+                else -> EnvironmentStatus.Ok
+            }
         }
     }
     AppAlertDialog(
@@ -63,10 +83,18 @@ internal fun EnvironmentCheckDialog(onDismiss: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(stringResource(component.labelRes), style = MaterialTheme.typography.bodyMedium)
+                        val status = statuses[index]
                         Text(
-                            stringResource(if (installed[index]) R.string.environment_installed else R.string.environment_missing),
+                            stringResource(
+                                when (status) {
+                                    EnvironmentStatus.Ok -> R.string.environment_installed
+                                    EnvironmentStatus.Update -> R.string.environment_update
+                                    EnvironmentStatus.ComponentMissing -> R.string.environment_component_missing
+                                    EnvironmentStatus.Missing -> R.string.environment_missing
+                                },
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (installed[index]) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            color = if (status == EnvironmentStatus.Ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         )
                     }
                 }
