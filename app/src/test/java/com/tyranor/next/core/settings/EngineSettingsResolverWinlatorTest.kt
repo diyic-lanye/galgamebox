@@ -223,6 +223,20 @@ class EngineSettingsResolverWinlatorTest {
     }
 
     @Test
+    fun cmvsFallbackGlobalModeUsesXringDxvkDefaults() {
+        val resolved = EngineSettingsResolver.resolveWinlatorSettings(
+            EngineSettingsStore.Winlator(save = true),
+            JSONObject(),
+            engine = com.tyranor.next.core.engine.EngineType.CMVS,
+            xringO1 = true,
+        )
+
+        assertEquals(EngineSettingsStore.WINLATOR_GRAPHICS_VORTEK_ZINK, resolved.graphicsDriver)
+        assertEquals(EngineSettingsStore.WINLATOR_DXWRAPPER_DXVK, resolved.dxwrapper)
+        assertEquals(false, resolved.save)
+    }
+
+    @Test
     fun unityGlobalModeUsesDxvkDefaultsOnXring() {
         val resolved = EngineSettingsResolver.resolveWinlatorSettings(
             EngineSettingsStore.Winlator(),

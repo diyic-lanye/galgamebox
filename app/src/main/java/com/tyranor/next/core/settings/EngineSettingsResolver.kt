@@ -456,8 +456,10 @@ object EngineSettingsResolver {
                 )
             },
             winlator = if (
-                !ExternalEngineModuleRegistry.isExternalEngine(game.engine) &&
-                ExternalEmulatorRegistry.forEngine(game.engine)?.launchStyle == EmulatorLaunchStyle.WINLATOR_EXTERNAL
+                !ExternalEngineModuleRegistry.isExternalEngine(game.engine) && (
+                    ExternalEmulatorRegistry.forEngine(game.engine)?.launchStyle == EmulatorLaunchStyle.WINLATOR_EXTERNAL ||
+                    ExternalEmulatorRegistry.winlatorFallbackTarget.supports(game.engine)
+                )
             ) {
                 val global = EngineSettingsStore.loadWinlator(app)
                 val compatibilityDefaults = if (

@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- 修复 CMVS / BGI / Artemis 的 Winlator 兜底绕过全局设置的问题：这些引擎带外置模块，旧判断直接返回默认 Winlator 设置，导致全局图形/容器等配置不生效；现在仍按兜底目标解析。XRING O1 上 CMVS 兜底默认 Vortek+Zink + DXVK。实测《天津罪》App 路由 5 分钟、91 次操作稳定。
+
 - PC 自动启动程序排序：`启动游戏.exe`、`开始游戏.exe`、`Launcher.exe` 等辅助壳排到真实游戏 exe 之后；不删除候选，用户仍可手动切换。实测 KimiKanojo 从误启 `启动游戏.exe` 的 Wine Mono 安装提示改为运行 `totono.exe`。
 
 - HuneX 配置兼容：PC 根级 `Witch.gdb` 大于 100KB 时在启动前自动改名 `Witch.gdb.bak`，保留源配置和 UserData 存档；实测源配置下可进入《魔法使之夜重制版》。测试包与主包同步。

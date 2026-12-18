@@ -55,6 +55,18 @@ class XringOptimizationTest {
     }
 
     @Test
+    fun cmvsGetsXringVortekZinkAndDxvkDefaults() {
+        assertEquals(
+            XringOptimization.WinlatorDefaults(graphicsDriver = "vortek,zink", dxwrapper = "dxvk"),
+            XringOptimization.winlatorDefaults(EngineType.CMVS, xringO1 = true),
+        )
+        assertEquals(
+            XringOptimization.WinlatorDefaults(),
+            XringOptimization.winlatorDefaults(EngineType.CMVS, xringO1 = false),
+        )
+    }
+
+    @Test
     fun otherEnginesKeepContainerDefaults() {
         assertEquals(
             XringOptimization.WinlatorDefaults(),
