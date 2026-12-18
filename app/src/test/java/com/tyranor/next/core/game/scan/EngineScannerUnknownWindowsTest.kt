@@ -21,6 +21,64 @@ class EngineScannerUnknownWindowsTest {
     }
 
     @Test
+    fun unknownWindowsGameWithObbDirectoryIsCollectedAsPc() {
+        val root = temporaryFolder.newFolder()
+        root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
+        val obb = root.resolve("obb").also { it.mkdirs() }
+        obb.resolve("payload.bin").writeBytes(byteArrayOf(1))
+
+        assertEquals(EngineType.PC, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
+    fun unknownWindowsGameWithEmptyObbDirectoryStaysUnknown() {
+        val root = temporaryFolder.newFolder()
+        root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
+        root.resolve("obb").mkdirs()
+
+        assertEquals(EngineType.UNKNOWN, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
+    fun unknownWindowsGameWithObbFileInsteadOfDirectoryStaysUnknown() {
+        val root = temporaryFolder.newFolder()
+        root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
+        root.resolve("obb").writeText("not a directory")
+
+        assertEquals(EngineType.UNKNOWN, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
+    fun unknownWindowsGameWithObbDirectoryButNoRootExeStaysUnknown() {
+        val root = temporaryFolder.newFolder()
+        val obb = root.resolve("obb").also { it.mkdirs() }
+        obb.resolve("payload.bin").writeBytes(byteArrayOf(1))
+
+        assertEquals(EngineType.UNKNOWN, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
+    fun unknownWindowsGameWithUppercaseObbDirectoryIsCollectedAsPc() {
+        val root = temporaryFolder.newFolder()
+        root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
+        val obb = root.resolve("OBB").also { it.mkdirs() }
+        obb.resolve("payload.bin").writeBytes(byteArrayOf(1))
+
+        assertEquals(EngineType.PC, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
+    fun knownEngineWinsOverObbFallback() {
+        val root = temporaryFolder.newFolder()
+        root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
+        root.resolve("data.xp3").writeBytes(byteArrayOf(1))
+        val obb = root.resolve("obb").also { it.mkdirs() }
+        obb.resolve("payload.bin").writeBytes(byteArrayOf(1))
+
+        assertEquals(EngineType.KIRIKIRI, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
     fun unknownWindowsSmallFilesStayUnknown() {
         val root = temporaryFolder.newFolder()
         root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
