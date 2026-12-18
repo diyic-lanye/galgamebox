@@ -72,6 +72,19 @@ class YurisLaunchFilesTest {
     }
 
     @Test
+    fun pcDeprioritizesChineseLauncherShell() {
+        assertEquals(
+            listOf("totono.exe", "启动游戏.exe", "sdrt5030.exe"),
+            pcNames(
+                "KimiKanojo",
+                "启动游戏.exe" to 2_988_544L,
+                "totono.exe" to 1_359_360L,
+                "sdrt5030.exe" to 17_236_179L,
+            ),
+        )
+    }
+
+    @Test
     fun manualOverrideWins() {
         val dir = temporaryFolder.newFolder("MyGame")
         file(dir, "main.exe", 5000)

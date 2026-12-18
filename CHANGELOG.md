@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- PC 自动启动程序排序：`启动游戏.exe`、`开始游戏.exe`、`Launcher.exe` 等辅助壳排到真实游戏 exe 之后；不删除候选，用户仍可手动切换。实测 KimiKanojo 从误启 `启动游戏.exe` 的 Wine Mono 安装提示改为运行 `totono.exe`。
+
 - HuneX 配置兼容：PC 根级 `Witch.gdb` 大于 100KB 时在启动前自动改名 `Witch.gdb.bak`，保留源配置和 UserData 存档；实测源配置下可进入《魔法使之夜重制版》。测试包与主包同步。
 - Silky's PLUS 默认 WineD3D、Leaf 默认 WineD3D 与自动 PC 收录均已进入当前源码。
 

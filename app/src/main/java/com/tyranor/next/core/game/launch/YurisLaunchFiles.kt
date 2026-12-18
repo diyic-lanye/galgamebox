@@ -102,6 +102,9 @@ object YurisLaunchFiles {
                 // 在 Winlator 上实测优先 ASCII 命名的主程序；已知辅助启动器再排后。
                 .thenBy { engine == EngineType.KIRIKIRI_WINLATOR && isWinlatorKirikiriAuxiliary(it.name) }
                 .thenBy { engine == EngineType.KIRIKIRI_WINLATOR && hasNonAsciiChar(it.name) }
+                // 部分 PC 合集在根目录放“启动游戏.exe / Launcher.exe”壳，真正游戏 exe 体积更小；
+                // 仅作为候选排序降级，不删除，仍可在手动启动文件里选择。
+                .thenBy { engine == EngineType.PC && isPcAuxiliaryLauncher(it.name) }
                 // 通用 PC/未知 Windows 目录：中文补丁常把 exe 命名为 *_chs/*_cn/*_zh；
                 // 优先它能避免直接启动日文原版（如 Casablanca 的 casablanca.exe）导致的早退。
                 .thenBy { engine == EngineType.PC && !isChinesePatchExe(it.name) }
@@ -127,6 +130,11 @@ object YurisLaunchFiles {
     private fun isChinesePatchExe(name: String): Boolean {
         val stem = name.substringBeforeLast('.').lowercase(Locale.ROOT)
         return stem.endsWith("chs") || stem.endsWith("cn") || stem.endsWith("zh")
+    }
+
+    private fun isPcAuxiliaryLauncher(name: String): Boolean {
+        val stem = name.substringBeforeLast('.').lowercase(Locale.ROOT)
+        return stem.contains("启动") || stem.contains("开始游戏") || stem.contains("launcher")
     }
 
     private fun isWinlatorKirikiriAuxiliary(value: String): Boolean =
