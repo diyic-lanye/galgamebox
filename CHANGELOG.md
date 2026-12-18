@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- HuneX 配置兼容：PC 根级 `Witch.gdb` 大于 100KB 时在启动前自动改名 `Witch.gdb.bak`，保留源配置和 UserData 存档；实测源配置下可进入《魔法使之夜重制版》。测试包与主包同步。
+- Silky's PLUS 默认 WineD3D、Leaf 默认 WineD3D 与自动 PC 收录均已进入当前源码。
+
 - HuneX 配置兼容：PC 目录根级 `Witch.gdb` 大于 100KB 时，启动前自动改名为 `Witch.gdb.bak`（保留原配置，不删存档）；实测《魔法使之夜重制版》源配置自动备份后进入游戏，5 分钟通过。拒绝写入/读取的短配置保持原样，尊重用户覆盖。
 
 - Silky's PLUS 兼容默认：PC 目录若根层同时有 `FileInfo.xml` 与 `Script.arc`，未显式覆盖时 XRING 默认 Vortek+Zink + WineD3D；Casablanca 自动 PC 路由通过，Apeiria 直连 WineD3D 可到标题（App 自动 PC 路由仍早退，待查）。
