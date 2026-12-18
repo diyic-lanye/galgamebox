@@ -67,6 +67,18 @@ class XringOptimizationTest {
     }
 
     @Test
+    fun artemisGetsXringVortekZinkAndDxvkDefaults() {
+        assertEquals(
+            XringOptimization.WinlatorDefaults(graphicsDriver = "vortek,zink", dxwrapper = "dxvk"),
+            XringOptimization.winlatorDefaults(EngineType.ARTEMIS, xringO1 = true),
+        )
+        assertEquals(
+            XringOptimization.WinlatorDefaults(),
+            XringOptimization.winlatorDefaults(EngineType.ARTEMIS, xringO1 = false),
+        )
+    }
+
+    @Test
     fun otherEnginesKeepContainerDefaults() {
         assertEquals(
             XringOptimization.WinlatorDefaults(),

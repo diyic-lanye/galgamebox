@@ -13,7 +13,7 @@ import com.tyranor.next.core.engine.EngineType
  * 这些默认值只在「跟随全局」模式，或自定义里未覆盖的空白字段上生效，且不借 save=true 写入共享容器；
  * 「跟随容器」和自定义里显式空值仍表示不下发，用户已有的非空值优先。Unity 在本机同样以
  * Vortek+Zink + DXVK 验证到标题，故在 XRING O1 上给 Unity 的图形驱动默认 Vortek+Zink、图形加速默认 DXVK；
- * 其他设备只补 Unity 的 DXVK 默认，不补图形驱动。CMVS 的 Winlator 兜底在 XRING O1 上同样默认
+ * 其他设备只补 Unity 的 DXVK 默认，不补图形驱动。CMVS / Artemis 的 Winlator 兜底在 XRING O1 上同样默认
  * Vortek+Zink + DXVK（《天津罪》App 路由 5 分钟复测），其他设备保持容器默认。
  */
 object XringOptimization {
@@ -31,7 +31,7 @@ object XringOptimization {
                 graphicsDriver = if (xringO1) EngineSettingsStore.WINLATOR_GRAPHICS_VORTEK_ZINK else "",
                 dxwrapper = EngineSettingsStore.WINLATOR_DXWRAPPER_WINED3D,
             )
-            EngineType.CMVS -> if (xringO1) WinlatorDefaults(
+            EngineType.CMVS, EngineType.ARTEMIS -> if (xringO1) WinlatorDefaults(
                 graphicsDriver = EngineSettingsStore.WINLATOR_GRAPHICS_VORTEK_ZINK,
                 dxwrapper = EngineSettingsStore.WINLATOR_DXWRAPPER_DXVK,
             ) else WinlatorDefaults()

@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- XRING O1 上 Artemis 的 Winlator 兜底也默认 Vortek+Zink + DXVK（与已验收的 NukitashiClean/Henpri 组合一致）；BGI 保持容器默认。
 - CMVS / BGI / Artemis 兜底只读取 Winlator 全局设置，不读取逐游戏 Winlator 覆盖；这些引擎没有逐游戏 Winlator 编辑器，避免迁移键变成隐形覆盖。
 - 修复 CMVS / BGI / Artemis 的 Winlator 兜底绕过全局设置的问题：这些引擎带外置模块，旧判断直接返回默认 Winlator 设置，导致全局图形/容器等配置不生效；现在仍按兜底目标解析。XRING O1 上 CMVS 兜底默认 Vortek+Zink + DXVK。实测《天津罪》App 路由 5 分钟、91 次操作稳定。
 
