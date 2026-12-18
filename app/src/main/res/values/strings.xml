@@ -2135,4 +2135,9 @@
     <string name="recommendation_route_native">原生引擎（可手动切换）</string>
     <string name="game_add_exe">选择 .exe 文件</string>
     <string name="game_add_exe_summary">先选主程序，再确认游戏文件夹并自动识别</string>
+    <string name="recommendation_route_external">外部 APK 宿主</string>
+    <string name="recommendation_route_emulator">外置模拟器</string>
+    <string name="recommendation_route_android">Android 应用</string>
+    <string name="environment_open_pack">打开环境包</string>
+    <string name="environment_pack_missing">未安装环境包，请先安装 GalgameBox 环境包</string>
 </resources>

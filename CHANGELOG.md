@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 环境依赖卡片连接独立环境包：主程序环境检查中新增“打开环境包”，由环境包一键安装缺失运行时；推荐配置路线改为读取全局兜底开关/设备策略后再显示，外部宿主、模拟器、Android 应用分别标注。
 - 产品化首批：添加游戏支持流程新增“选择 .exe 文件”（随后确认目录并预选主程序）；单游戏设置页顶部新增“推荐配置”卡片，展示识别引擎和推荐路线，并提示下方逐项手动覆盖；设置页新增“环境依赖”检查，列出 Winlator、Impacto、Minori、JoiPlay、Ren'Py 8.6、Apeiria 入口状态。
 - XRING O1 默认将 Artemis 也纳入 Winlator 兜底（此前仅 CMVS）：原生 Artemis 在设备上不稳定，NukitashiClean/Henpri 已有 Winlator 代表；樱之诗 10 周年/樱之刻等 Artemis 目录可走已验收的 Winlator 路线。UI 仍可关闭，未安装 Winlator 时保留原生。
 - ONScripter-RU（Umineko Project 等）在未命中经典 ONS 文件布局或其他已知引擎时自动收录为 PC/Winlator：根目录有 `onscripter-ru.exe` 的目录不再落入未知；仅该运行时 PC 启动不下发 `launch_id`，避免打开浏览器/早退，其他 PC 保留防抖 ID。实测 Umineko 从 App 自动路由 5 分钟（89 次）通过；FSN 自动路由复测通过。新增 `EngineScannerUnknownWindowsTest` ONScripter-RU 用例。

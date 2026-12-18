@@ -2135,4 +2135,9 @@
     <string name="recommendation_route_native">ネイティブ（手動切替可能）</string>
     <string name="game_add_exe">.exe ファイルを選択</string>
     <string name="game_add_exe_summary">メイン実行ファイルを選び、ゲームフォルダーを確認して自動認識します</string>
+    <string name="recommendation_route_external">外部 APK ホスト</string>
+    <string name="recommendation_route_emulator">外部エミュレーター</string>
+    <string name="recommendation_route_android">Android アプリ</string>
+    <string name="environment_open_pack">環境パックを開く</string>
+    <string name="environment_pack_missing">環境パックが未インストールです。先に GalgameBox 環境パックをインストールしてください。</string>
 </resources>

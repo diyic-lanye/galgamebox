@@ -111,9 +111,11 @@ internal fun PcGameAddDialog(
         if (dirUri != uri || scanRequest != request) return@LaunchedEffect
         // 恢复时优先保留明确选的 exe；若它已删除，让用户重选，不能悄悄换一个启动文件。
         if (selected == null) {
-            selected = preferredExeName
-                ?.takeIf { name -> result.candidates.any { it.name == name } }
-                ?: result.candidates.firstOrNull()?.name
+            selected = if (preferredExeName == null) {
+                result.candidates.firstOrNull()?.name
+            } else {
+                result.candidates.firstOrNull { it.name.equals(preferredExeName, ignoreCase = true) }?.name
+            }
         }
         listing = result
     }

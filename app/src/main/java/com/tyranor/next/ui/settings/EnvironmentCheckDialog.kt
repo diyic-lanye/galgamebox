@@ -1,5 +1,7 @@
 package com.tyranor.next.ui.settings
 
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,6 +73,15 @@ internal fun EnvironmentCheckDialog(onDismiss: () -> Unit) {
             }
         },
         actions = listOf(
+            DialogActionButton(
+                text = stringResource(R.string.environment_open_pack),
+                role = DialogActionRole.Primary,
+            ) {
+                val launch = Intent().setClassName("com.tyranor.environment", "com.tyranor.environment.MainActivity")
+                runCatching { context.startActivity(launch) }
+                    .onFailure { Toast.makeText(context, R.string.environment_pack_missing, Toast.LENGTH_LONG).show() }
+                onDismiss()
+            },
             DialogActionButton(
                 text = stringResource(R.string.common_close),
                 role = DialogActionRole.Cancel,

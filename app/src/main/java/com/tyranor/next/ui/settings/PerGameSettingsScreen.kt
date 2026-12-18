@@ -60,6 +60,7 @@ import com.tyranor.next.core.engine.external.ExternalEmulatorRegistry
 import com.tyranor.next.core.engine.external.ExternalEngineModuleRegistry
 import com.tyranor.next.core.engine.external.RpgMakerRuntimeEnvironment
 import com.tyranor.next.core.game.launch.EngineLauncher
+import com.tyranor.next.core.game.launch.WinlatorFallbackPolicy
 import com.tyranor.next.core.game.model.GamePathUtils
 import com.tyranor.next.core.game.model.ScanGame
 import com.tyranor.next.core.game.save.GameSaveManager
@@ -1225,15 +1226,29 @@ private fun PerGameSettingsView(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
                 item(key = if (motionEnhanced) "recommendation" else null) {
-                    val routeRes = when (game.engine) {
-                        EngineType.PC -> R.string.recommendation_route_pc
-                        EngineType.CMVS -> R.string.recommendation_route_cmvs
-                        EngineType.ETHORNELL -> R.string.recommendation_route_bgi
-                        EngineType.ARTEMIS -> R.string.recommendation_route_artemis
-                        EngineType.ONS -> R.string.recommendation_route_ons
-                        EngineType.SOFTPAL -> R.string.recommendation_route_softpal
-                        EngineType.UNITY, EngineType.KIRIKIRI_WINLATOR, EngineType.CATSYSTEM2 ->
-                            R.string.recommendation_route_winlator
+                    val context = LocalContext.current
+                    val fallbackActive = WinlatorFallbackPolicy.shouldUseForGame(
+                        context,
+                        game,
+                        EngineSettingsStore.loadWinlator(context).fallbackEngines,
+                    )
+                    val routeRes = when {
+                        game.engine == EngineType.PC -> R.string.recommendation_route_pc
+                        game.engine == EngineType.ONS -> R.string.recommendation_route_ons
+                        game.engine == EngineType.SOFTPAL -> R.string.recommendation_route_softpal
+                        game.engine == EngineType.KIRIKIRI_WINLATOR ||
+                            game.engine == EngineType.UNITY ||
+                            game.engine == EngineType.CATSYSTEM2 -> R.string.recommendation_route_winlator
+                        game.engine == EngineType.CMVS ||
+                            game.engine == EngineType.ETHORNELL ||
+                            game.engine == EngineType.ARTEMIS ->
+                            if (fallbackActive) R.string.recommendation_route_winlator
+                            else R.string.recommendation_route_native
+                        ExternalEngineModuleRegistry.isExternalEngine(game.engine) ->
+                            R.string.recommendation_route_external
+                        game.engine == EngineType.PSP || game.engine == EngineType.NINTENDO_SWITCH ->
+                            R.string.recommendation_route_emulator
+                        game.engine == EngineType.ANDROID_APP -> R.string.recommendation_route_android
                         else -> R.string.recommendation_route_native
                     }
                     SectionCard(stringResource(R.string.recommendation_title), modifier = listItemMotion(enabled = motionEnhanced)) {

@@ -775,7 +775,7 @@ private fun GameLibraryContent(
             onAddPc = { pendingExeName = null; addGameStep = AddGameStep.PC },
             onAddExe = {
                 addGameStep = null
-                exePicker.launch(arrayOf("application/vnd.microsoft.portable-executable", "application/octet-stream", "*/*"))
+                exePicker.launch(arrayOf("application/vnd.microsoft.portable-executable", "application/octet-stream"))
             },
             onAddAndroid = { addGameStep = AddGameStep.ANDROID },
         )

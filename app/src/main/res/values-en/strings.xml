@@ -2135,4 +2135,9 @@
     <string name="recommendation_route_native">Native engine (switchable)</string>
     <string name="game_add_exe">Choose .exe file</string>
     <string name="game_add_exe_summary">Pick the main program, then confirm the game folder and auto-detect</string>
+    <string name="recommendation_route_external">External APK runtime</string>
+    <string name="recommendation_route_emulator">External emulator</string>
+    <string name="recommendation_route_android">Android app</string>
+    <string name="environment_open_pack">Open environment pack</string>
+    <string name="environment_pack_missing">Environment pack is not installed. Install GalgameBox Environment first.</string>
 </resources>
