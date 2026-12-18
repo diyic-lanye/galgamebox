@@ -29,6 +29,7 @@ internal fun AddGameDialog(
     onDismiss: () -> Unit,
     onAddFolder: () -> Unit,
     onAddPc: () -> Unit,
+    onAddExe: () -> Unit,
     onAddAndroid: () -> Unit,
 ) {
     // 分支入口点击后：本弹窗先沉下退场，再挂载对应二级弹窗（一出一进，不再瞬间替换）
@@ -69,6 +70,15 @@ internal fun AddGameDialog(
                 )
                 AppNavItem(
                     modifier = Modifier.staggeredEntrance(2),
+                    title = stringResource(R.string.game_add_exe),
+                    summary = stringResource(R.string.game_add_exe_summary),
+                    leadingIcon = R.drawable.ic_sheet_pc,
+                    containerColor = DialogItemSurface,
+                    indication = null,
+                    onClick = { exitHandle.closeThen(onAddExe) },
+                )
+                AppNavItem(
+                    modifier = Modifier.staggeredEntrance(3),
                     title = stringResource(R.string.game_add_android),
                     summary = stringResource(R.string.game_add_android_summary),
                     leadingIcon = R.drawable.ic_sheet_phone,

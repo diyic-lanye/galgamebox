@@ -1224,6 +1224,38 @@ private fun PerGameSettingsView(
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+                item(key = if (motionEnhanced) "recommendation" else null) {
+                    val routeRes = when (game.engine) {
+                        EngineType.PC -> R.string.recommendation_route_pc
+                        EngineType.CMVS -> R.string.recommendation_route_cmvs
+                        EngineType.ETHORNELL -> R.string.recommendation_route_bgi
+                        EngineType.ARTEMIS -> R.string.recommendation_route_artemis
+                        EngineType.ONS -> R.string.recommendation_route_ons
+                        EngineType.SOFTPAL -> R.string.recommendation_route_softpal
+                        EngineType.UNITY, EngineType.KIRIKIRI_WINLATOR, EngineType.CATSYSTEM2 ->
+                            R.string.recommendation_route_winlator
+                        else -> R.string.recommendation_route_native
+                    }
+                    SectionCard(stringResource(R.string.recommendation_title), modifier = listItemMotion(enabled = motionEnhanced)) {
+                        Text(
+                            stringResource(R.string.recommendation_engine, game.engine.displayName),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                        Text(
+                            stringResource(R.string.recommendation_route, stringResource(routeRes)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                        Text(
+                            stringResource(R.string.recommendation_override_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    }
+                }
                 when (game.engine) {
 	                    EngineType.KIRIKIRI -> {
                         item(key = if (motionEnhanced) "krMain" else null) {

@@ -70,6 +70,7 @@ import com.tyranor.next.ui.common.motion.DelayedProgress
 internal fun PcGameAddDialog(
     onDismiss: () -> Unit,
     onAdd: (ScanGame) -> Boolean,
+    preferredExeName: String? = null,
     loadDirectory: (Context, Uri) -> PcGames.Listing = PcGames::listDirectory,
 ) {
     val context = LocalContext.current
@@ -109,7 +110,11 @@ internal fun PcGameAddDialog(
         val result = withContext(Dispatchers.IO) { loadDirectory(context, uri) }
         if (dirUri != uri || scanRequest != request) return@LaunchedEffect
         // 恢复时优先保留明确选的 exe；若它已删除，让用户重选，不能悄悄换一个启动文件。
-        if (selected == null) selected = result.candidates.firstOrNull()?.name
+        if (selected == null) {
+            selected = preferredExeName
+                ?.takeIf { name -> result.candidates.any { it.name == name } }
+                ?: result.candidates.firstOrNull()?.name
+        }
         listing = result
     }
 

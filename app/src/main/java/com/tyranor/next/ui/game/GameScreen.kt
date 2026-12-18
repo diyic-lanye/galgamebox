@@ -450,6 +450,16 @@ private fun GameLibraryContent(
 ) {
     // 「添加游戏」分支流程：null=关闭；CHOICE=分支弹窗，PC/ANDROID=对应二级添加弹窗
     var addGameStep by rememberSaveable { mutableStateOf<AddGameStep?>(null) }
+    var pendingExeName by rememberSaveable { mutableStateOf<String?>(null) }
+    val exePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val name = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+            if (name != null && name.endsWith(".exe", ignoreCase = true)) {
+                pendingExeName = name
+                addGameStep = AddGameStep.PC
+            }
+        }
+    }
     var query by rememberSaveable { mutableStateOf("") }
     // 动效：扫描 / 刮削在忙时再点 → 图标抖一下并登记补扫（只改绘制图层）
     var scanRejects by remember { mutableIntStateOf(0) }
@@ -762,13 +772,18 @@ private fun GameLibraryContent(
             onDismiss = { addGameStep = null },
             // 扫描添加直接走目录选择（SAF），无需二级弹窗：先关本弹窗再启动选择器
             onAddFolder = { addGameStep = null; dirPickerLaunch() },
-            onAddPc = { addGameStep = AddGameStep.PC },
+            onAddPc = { pendingExeName = null; addGameStep = AddGameStep.PC },
+            onAddExe = {
+                addGameStep = null
+                exePicker.launch(arrayOf("application/vnd.microsoft.portable-executable", "application/octet-stream", "*/*"))
+            },
             onAddAndroid = { addGameStep = AddGameStep.ANDROID },
         )
 
         AddGameStep.PC -> PcGameAddDialog(
-            onDismiss = { addGameStep = null },
+            onDismiss = { pendingExeName = null; addGameStep = null },
             onAdd = onAddManualGame,
+            preferredExeName = pendingExeName,
         )
 
         AddGameStep.ANDROID -> AndroidGameAddDialog(

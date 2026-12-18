@@ -191,6 +191,7 @@ fun SettingsScreen(
     var updateDownloadPhase by remember { mutableStateOf<UpdateDownloadPhase?>(null) }
     var updateDownloadJob by remember { mutableStateOf<Job?>(null) }
     var showGroupDialog by remember { mutableStateOf(false) }
+    var showEnvironmentCheck by remember { mutableStateOf(false) }
     var showScanDirs by rememberSaveable { mutableStateOf(false) }
     var scanDirs by remember { mutableStateOf(emptyList<String>()) }
     val resourceCleanup: SystemNnnCleanupViewModel = viewModel()
@@ -417,6 +418,14 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_app_title),
                         iconRes = R.drawable.ic_settings_app,
                         onClick = { openPage(AppPage.AppSettings) },
+                    )
+                }
+                item {
+                    SettingsEntryCard(
+                        modifier = Modifier.staggeredEntrance(2),
+                        title = stringResource(R.string.settings_environment),
+                        iconRes = R.drawable.ic_settings_app,
+                        onClick = { showEnvironmentCheck = true },
                     )
                 }
                 item {
@@ -715,6 +724,10 @@ fun SettingsScreen(
                 DialogActionButton(stringResource(R.string.common_cancel), DialogActionRole.Cancel) { showGroupDialog = false },
             ),
         )
+    }
+
+    if (showEnvironmentCheck) {
+        EnvironmentCheckDialog(onDismiss = { showEnvironmentCheck = false })
     }
 
     val update = updateAvailable

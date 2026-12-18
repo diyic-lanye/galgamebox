@@ -1,0 +1,81 @@
+package com.tyranor.next.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.tyranor.next.R
+import com.tyranor.next.ui.common.AppAlertDialog
+import com.tyranor.next.ui.common.DialogActionButton
+import com.tyranor.next.ui.common.DialogActionRole
+
+private data class EnvironmentComponent(val labelRes: Int, val packageName: String)
+
+/**
+ * 一次性检查播放器依赖环境；只读检查，不自动安装外部宿主。
+ * 外部运行时与游戏包通常有各自许可证，安装入口由发行包或系统设置承担。
+ */
+@Composable
+internal fun EnvironmentCheckDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val components = remember {
+        listOf(
+            EnvironmentComponent(R.string.environment_winlator, "com.winlator"),
+            EnvironmentComponent(R.string.environment_impacto, "com.tyranor.next.impacto"),
+            EnvironmentComponent(R.string.environment_minori, "com.tyranor.next.minori"),
+            EnvironmentComponent(R.string.environment_joiplay, "cyou.joiplay.runtime.renpy.v7d7d1"),
+            EnvironmentComponent(R.string.environment_renpy86, "com.tyranor.runtime.renpy86"),
+            EnvironmentComponent(R.string.environment_apeiria, "com.tyranor.bridge"),
+        )
+    }
+    val installed = remember(components) {
+        components.map { component ->
+            runCatching {
+                context.packageManager.getPackageInfo(component.packageName, 0)
+            }.isSuccess
+        }
+    }
+    AppAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.environment_title), style = MaterialTheme.typography.titleMedium) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    stringResource(R.string.environment_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                components.forEachIndexed { index, component ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(component.labelRes), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(if (installed[index]) R.string.environment_installed else R.string.environment_missing),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (installed[index]) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        },
+        actions = listOf(
+            DialogActionButton(
+                text = stringResource(R.string.common_close),
+                role = DialogActionRole.Cancel,
+                onClick = onDismiss,
+            ),
+        ),
+    )
+}
