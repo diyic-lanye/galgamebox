@@ -35,6 +35,24 @@ class WinlatorCompatibilityTest {
     }
 
     @Test
+    fun prepareHuneXConfigRenamesOnlyLargeConfig() {
+        val dir = temporaryFolder.newFolder("Mahoyo")
+        val large = dir.resolve("Witch.gdb")
+        java.io.RandomAccessFile(large, "rw").use { it.setLength(200_000L) }
+
+        WinlatorCompatibility.prepareHuneXConfig(dir.path)
+
+        assertFalse(large.exists())
+        assertTrue(dir.resolve("Witch.gdb.bak").exists())
+
+        val small = temporaryFolder.newFolder("MahoyoSmall")
+        val compact = small.resolve("Witch.gdb")
+        compact.writeText("small")
+        WinlatorCompatibility.prepareHuneXConfig(small.path)
+        assertTrue(compact.exists())
+    }
+
+    @Test
     fun nonLeafDirectoryIsNotMatched() {
         val dir = temporaryFolder.newFolder("Other")
         dir.resolve("game.exe").writeBytes(byteArrayOf(1))

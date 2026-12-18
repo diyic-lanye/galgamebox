@@ -25,4 +25,17 @@ object WinlatorCompatibility {
         val names = dir.listFiles()?.map { it.name.lowercase(Locale.ROOT) } ?: return false
         return "fileinfo.xml" in names && "script.arc" in names
     }
+
+    /**
+     * HuneX《魔法使之夜》等源目录自带的完整 Witch.gdb 在本机 Wine 上会导致后续启动早退；
+     * 游戏可以自行生成精简配置。仅将明显大于游戏自建配置的根级 Witch.gdb 改名备份。
+     */
+    fun prepareHuneXConfig(dirPath: String?) {
+        val dir = dirPath?.takeIf { it.isNotBlank() }?.let(::File) ?: return
+        val config = File(dir, "Witch.gdb")
+        if (!config.isFile || config.length() <= 100_000L) return
+        val backup = File(dir, "Witch.gdb.bak")
+        if (backup.exists()) backup.delete()
+        config.renameTo(backup)
+    }
 }

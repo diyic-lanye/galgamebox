@@ -104,6 +104,7 @@ import com.tyranor.next.core.settings.EngineSettingsResolver
 import com.tyranor.next.core.settings.EngineSettingsStore
 import com.tyranor.next.core.settings.PerGameSettingsStore
 import com.tyranor.next.core.settings.ResolvedEngineSettings
+import com.tyranor.next.core.settings.WinlatorCompatibility
 import com.tyranor.next.core.theme.ThemeColorPayload
 import com.tyranor.next.core.theme.ThemeColorPayloadStore
 import com.tyranor.next.core.unpack.ArtemisPfsUnpacker
@@ -1589,6 +1590,7 @@ object EngineLauncher {
         val path = resolveGameDirectory(context, game)
         requestGameStorageAccess(context, game, path)?.let { return it }
         if (path == null) return LaunchResult.Failure.GameDirUnresolved
+        if (game.engine == EngineType.PC) WinlatorCompatibility.prepareHuneXConfig(path)
         val exeName = if (game.engine in WinlatorFallbackPolicy.engines) {
             WinlatorFallbackPolicy.resolveExeName(game, path)
         } else {

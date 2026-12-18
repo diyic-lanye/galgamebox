@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- HuneX 配置兼容：PC 目录根级 `Witch.gdb` 大于 100KB 时，启动前自动改名为 `Witch.gdb.bak`（保留原配置，不删存档）；实测《魔法使之夜重制版》源配置自动备份后进入游戏，5 分钟通过。拒绝写入/读取的短配置保持原样，尊重用户覆盖。
+
 - Silky's PLUS 兼容默认：PC 目录若根层同时有 `FileInfo.xml` 与 `Script.arc`，未显式覆盖时 XRING 默认 Vortek+Zink + WineD3D；Casablanca 自动 PC 路由通过，Apeiria 直连 WineD3D 可到标题（App 自动 PC 路由仍早退，待查）。
 
 - Leaf PAK 兼容默认：未显式覆盖 Winlator 图形加速时，PC 目录若根层同时有 `INSTALL.INF`、根 exe 和至少两个 `.pak`，XRING O1 默认 Vortek+Zink + WineD3D；不同设备仅默认 WineD3D，图形驱动仍跟随容器。主包实测对自动收录的 Wa2 下发 `dxwrapper=wined3d`，`WA2_chs.exe` 经 App 自动 PC 路由进入 Winlator；未影响 Casablanca（`.arc`/`FileInfo.xml`）等其他 PC。
