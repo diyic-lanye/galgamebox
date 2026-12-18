@@ -104,6 +104,9 @@ object EngineSettingsResolver {
         val onsGlobal = EngineSettingsStore.loadOns(app)
         val onsOverride = PerGameSettingsStore.toOnsOverride(override.optJSONObject(PerGameSettingsStore.ONS_KEY))
         val systemNnn = game.engine == EngineType.SYSTEMNNN
+        // 兜底专用引擎没有 per-game Winlator 编辑器；只读全局设置，避免历史/迁移键变成隐形覆盖。
+        val fallbackOnlyWinlator = ExternalEmulatorRegistry.forEngine(game.engine) == null &&
+            ExternalEmulatorRegistry.winlatorFallbackTarget.supports(game.engine)
 
         return ResolvedEngineSettings(
             ons = EffectiveEngineSettings.mergeOns(onsGlobal, onsOverride),
@@ -481,7 +484,7 @@ object EngineSettingsResolver {
                 // 模式推断复用本函数已加载的覆盖 JSON，避免 getWinlatorMode 再走一次阻塞读。
                 resolveWinlatorSettings(
                     global,
-                    override,
+                    if (fallbackOnlyWinlator) null else override,
                     game.engine,
                     compatibilityDefaults = compatibilityDefaults,
                 )
