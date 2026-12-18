@@ -68,6 +68,15 @@ class EngineScannerUnknownWindowsTest {
     }
 
     @Test
+    fun onscripterRuRuntimeIsCollectedAsPc() {
+        val root = temporaryFolder.newFolder()
+        root.resolve("onscripter-ru.exe").writeBytes(byteArrayOf(1, 2, 3))
+        root.resolve("ons.cfg").writeText("")
+
+        assertEquals(EngineType.PC, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
     fun knownEngineWinsOverObbFallback() {
         val root = temporaryFolder.newFolder()
         root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))

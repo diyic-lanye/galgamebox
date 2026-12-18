@@ -1603,7 +1603,7 @@ object EngineLauncher {
             target = target,
             dirPath = path,
             exeName = exeName,
-            launchId = game.uri,
+            launchId = if (game.engine == EngineType.PC) null else game.uri,
             options = WinlatorContract.LaunchOptions(
                 containerId = winlator.containerId,
                 containerName = winlator.containerName,

@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- ONScripter-RU（Umineko Project 等）自动收录为 PC/Winlator：根目录有 `onscripter-ru.exe` 时不再落入旧 ONS 识别或未知目录；PC 启动不再下发 `launch_id`，避免该运行时打开浏览器/早退。实测 Umineko 从 App 自动路由 5 分钟（89 次）通过；FSN 自动路由复测通过。新增 `EngineScannerUnknownWindowsTest` ONScripter-RU 用例。
 - 未知 Windows 自动 PC 收录补充**含文件的根 `obb` 数据目录**特征：Fate/stay night REMASTERED 这类主 exe 在根目录、大体积数据在 `obb/` 的游戏不再因根文件小于 64 MB 而被跳过；空 `obb/` 或普通文件不触发，已知引擎优先。新增 `EngineScannerUnknownWindowsTest` 的 OBB 正反用例。实测扫描自动收录 FSN Remastered，App PC 路由 20 秒检查通过。
 
 - XRING O1 上 Artemis 的 Winlator 兜底也默认 Vortek+Zink + DXVK（与已验收的 NukitashiClean/Henpri 组合一致）；BGI 保持容器默认。

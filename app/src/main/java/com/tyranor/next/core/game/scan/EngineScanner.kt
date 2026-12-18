@@ -1822,6 +1822,14 @@ object EngineScanner {
         if (hasOnsScript || hasOnsArchive) {
             return Detection(EngineType.ONS, if (hasOnsScript) 90 else 70, LAUNCH_TARGET_GAME_DIR)
         }
+        // ONScripter-RU（Umineko Project 等）不是旧 ONS 文件布局；它自带 Windows 播放器，
+        // 走 Winlator 的通用 PC 路线比交给内置 ONScripter 0.7.7 更可靠。
+        val hasOnsRuRuntime = children.any {
+            !isDirectory(it) && nameOf(it).equals("onscripter-ru.exe", ignoreCase = true)
+        }
+        if (hasOnsRuRuntime && hasRootExe) {
+            return Detection(EngineType.PC, 55, LAUNCH_TARGET_GAME_DIR)
+        }
         // System4（xsystem4）：排在所有既有引擎（含 ONS）之后、UNKNOWN 之前。
         // 既有引擎目录若混入杂散 System40.ini / AliceStart.ini，仍判原引擎；System 4 真实目录不含既有引擎特征，召回不受影响。
         // 与 XSYS35 的关系见上方 isSystem4 护栏。标题只在判为 XSYS4 时才读取 ini。
