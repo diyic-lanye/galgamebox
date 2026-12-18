@@ -13,7 +13,7 @@ class WinlatorSettingsTest {
     fun fallbackEnginesDefaultToEmptyAndOnlyKnownNamesAreAccepted() {
         assertEquals(emptySet<String>(), EngineSettingsStore.Winlator().fallbackEngines)
         assertEquals(emptySet<String>(), EngineSettingsStore.defaultWinlatorFallbackEngines(xringO1 = false))
-        assertEquals(setOf("CMVS"), EngineSettingsStore.defaultWinlatorFallbackEngines(xringO1 = true))
+        assertEquals(setOf("CMVS", "ARTEMIS"), EngineSettingsStore.defaultWinlatorFallbackEngines(xringO1 = true))
         assertEquals(setOf("CMVS", "ETHORNELL", "ARTEMIS"), EngineSettingsStore.WINLATOR_FALLBACK_ENGINE_NAMES)
     }
 

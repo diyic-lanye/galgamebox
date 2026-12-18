@@ -1603,7 +1603,10 @@ object EngineLauncher {
             target = target,
             dirPath = path,
             exeName = exeName,
-            launchId = if (game.engine == EngineType.PC) null else game.uri,
+            // 仅 ONScripter-RU：该运行时在带 launch_id 时实测会异常打开浏览器；其他 PC 保留防抖 ID。
+            launchId = if (game.engine == EngineType.PC &&
+                exeName.equals("onscripter-ru.exe", ignoreCase = true)
+            ) null else game.uri,
             options = WinlatorContract.LaunchOptions(
                 containerId = winlator.containerId,
                 containerName = winlator.containerName,

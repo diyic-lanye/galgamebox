@@ -127,11 +127,12 @@ object EngineSettingsStore {
     val WINLATOR_FALLBACK_DEFAULT_ENGINES: Set<String> = emptySet()
 
     /**
-     * 读取时的设备默认：XRING O1 上 CMVS 原生已在 Mali 崩溃，默认把 CMVS 开关置为开启
-     * （UI 可见、可关闭，且仍要求 Winlator 已安装）；其他设备默认关闭。
+     * 读取时的设备默认：XRING O1 上 CMVS 原生已在 Mali 崩溃、Artemis 原生也不稳定，
+     * 默认把 CMVS/ARTEMIS 开关置为开启（UI 可见、可关闭，且仍要求 Winlator 已安装）；
+     * 其他设备默认关闭。
      */
     fun defaultWinlatorFallbackEngines(xringO1: Boolean): Set<String> =
-        if (xringO1) setOf("CMVS") else WINLATOR_FALLBACK_DEFAULT_ENGINES
+        if (xringO1) setOf("CMVS", "ARTEMIS") else WINLATOR_FALLBACK_DEFAULT_ENGINES
 
     // Ren'Py 外置模块（settings extra 的 renpy 节；cheats 发 app 节，键名与 RenPyConfigurationParser 一致）
     const val KEY_RENPY_CHEATS = "renpy_cheats"

@@ -77,6 +77,15 @@ class EngineScannerUnknownWindowsTest {
     }
 
     @Test
+    fun onscripterRuWithClassicOnsMarkersStaysOns() {
+        val root = temporaryFolder.newFolder()
+        root.resolve("onscripter-ru.exe").writeBytes(byteArrayOf(1, 2, 3))
+        root.resolve("arc.nsa").writeBytes(byteArrayOf(1))
+
+        assertEquals(EngineType.ONS, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
     fun knownEngineWinsOverObbFallback() {
         val root = temporaryFolder.newFolder()
         root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
