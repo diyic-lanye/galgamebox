@@ -452,9 +452,10 @@ private fun GameLibraryContent(
     // 「添加游戏」分支流程：null=关闭；CHOICE=分支弹窗，PC/ANDROID=对应二级添加弹窗
     var addGameStep by rememberSaveable { mutableStateOf<AddGameStep?>(null) }
     var pendingExeName by rememberSaveable { mutableStateOf<String?>(null) }
+    val exePickerContext = LocalContext.current
     val exePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            val displayName = context.contentResolver.query(
+            val displayName = exePickerContext.contentResolver.query(
                 uri,
                 arrayOf(OpenableColumns.DISPLAY_NAME),
                 null,
