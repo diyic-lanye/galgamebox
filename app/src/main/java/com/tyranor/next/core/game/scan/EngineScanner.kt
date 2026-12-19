@@ -1900,8 +1900,24 @@ object EngineScanner {
         // 未知 Windows 引擎兜底：根目录有主 exe 且至少有一个大体积根文件，或带 obb 数据目录时，
         // 按 PC/Winlator 收录。已知引擎规则全部优先；这是让 HuneX、M2/PSB、Leaf PAK、Silky's PLUS、
         // Fate/stay night REMASTERED 等未实现原生的 Windows 游戏能被自动发现。
-        val hasLargeRootPayload = children.any {
-            !isDirectory(it) && (sizeOf(it) ?: 0L) >= 64L * 1024L * 1024L
+        val rootFiles = children.filterNot { isDirectory(it) }
+        val hasLargeRootPayload = rootFiles.any { (sizeOf(it) ?: 0L) >= 64L * 1024L * 1024L } ||
+            rootFiles.sumOf { (sizeOf(it) ?: 0L).coerceAtLeast(0L) } >= 64L * 1024L * 1024L
+        // 小型/拆分数据的未知 Windows 游戏：根 exe + 原生 DLL + 至少一个非可执行数据文件。
+        // 这是 Winlator 兜底而不是引擎识别，必须继续排在所有已知引擎之后。
+        val hasRootWindowsDll = rootFiles.any { nameOf(it).endsWith(".dll", ignoreCase = true) }
+        val hasRootWindowsData = rootFiles.any { file ->
+            val name = nameOf(file)
+            !name.endsWith(".exe", ignoreCase = true) &&
+                !name.endsWith(".dll", ignoreCase = true) &&
+                (sizeOf(file) ?: 0L) >= 1L * 1024L * 1024L
+        }
+        val hasWindowsSupportPayload = hasRootExe && hasRootWindowsDll && hasRootWindowsData
+        // 数据全部放在一级子目录的未知 Windows 游戏，常见于只有一个根 exe 的旧 galgame。
+        val hasLargeNestedPayload = children.any { node ->
+            isDirectory(node) && childrenOf(node).any { child ->
+                !isDirectory(child) && (sizeOf(child) ?: 0L) >= 64L * 1024L * 1024L
+            }
         }
         // ONScripter-RU（Umineko Project 等）自带 Windows 播放器，走 Winlator 的 PC 路线比
         // 交给内置 ONScripter 0.7.7 更可靠；放在所有已知引擎与经典 ONS 判定之后，
@@ -1913,7 +1929,9 @@ object EngineScanner {
             isDirectory(node) && nameOf(node).equals("obb", ignoreCase = true) &&
                 childrenOf(node).any { child -> !isDirectory(child) }
         }
-        if (hasRootExe && (hasLargeRootPayload || hasObbPayload || hasOnsRuRuntime)) {
+        if (hasRootExe && (hasLargeRootPayload || hasWindowsSupportPayload ||
+                hasLargeNestedPayload || hasObbPayload || hasOnsRuRuntime)
+        ) {
             return Detection(EngineType.PC, 40, LAUNCH_TARGET_GAME_DIR)
         }
         return UNKNOWN_DETECTION

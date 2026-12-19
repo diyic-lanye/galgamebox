@@ -21,6 +21,49 @@ class EngineScannerUnknownWindowsTest {
     }
 
     @Test
+    fun unknownWindowsWithDllAndDataIsCollectedAsPc() {
+        val root = temporaryFolder.newFolder()
+        root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
+        root.resolve("engine.dll").writeBytes(byteArrayOf(1))
+        RandomAccessFile(root.resolve("data.bin"), "rw").use { it.setLength(2L * 1024 * 1024) }
+
+        assertEquals(EngineType.PC, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
+    fun unknownWindowsWithSplitRootPayloadIsCollectedAsPc() {
+        val root = temporaryFolder.newFolder()
+        root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
+        repeat(8) { index ->
+            RandomAccessFile(root.resolve("part$index.bin"), "rw").use {
+                it.setLength(9L * 1024 * 1024)
+            }
+        }
+
+        assertEquals(EngineType.PC, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
+    fun unknownWindowsWithLargeNestedPayloadIsCollectedAsPc() {
+        val root = temporaryFolder.newFolder()
+        root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
+        val data = root.resolve("data").also { it.mkdirs() }
+        RandomAccessFile(data.resolve("payload.bin"), "rw").use { it.setLength(80L * 1024 * 1024) }
+
+        assertEquals(EngineType.PC, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
+    fun unknownWindowsWithDllAndOnlySmallDataStaysUnknown() {
+        val root = temporaryFolder.newFolder()
+        root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
+        root.resolve("engine.dll").writeBytes(byteArrayOf(1))
+        root.resolve("config.ini").writeText("small")
+
+        assertEquals(EngineType.UNKNOWN, EngineScanner.detectEngine(root).engine)
+    }
+
+    @Test
     fun unknownWindowsGameWithObbDirectoryIsCollectedAsPc() {
         val root = temporaryFolder.newFolder()
         root.resolve("game.exe").writeBytes(byteArrayOf(1, 2, 3))
