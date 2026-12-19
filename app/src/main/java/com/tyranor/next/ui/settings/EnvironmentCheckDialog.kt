@@ -44,9 +44,16 @@ internal fun EnvironmentCheckDialog(onDismiss: () -> Unit) {
             EnvironmentComponent(R.string.environment_winlator, "com.winlator", activityName = WinlatorContract.ACTIVITY_NAME),
             EnvironmentComponent(R.string.environment_impacto, "com.tyranor.next.impacto", 3L),
             EnvironmentComponent(R.string.environment_minori, "com.tyranor.next.minori", 2L),
-            EnvironmentComponent(R.string.environment_joiplay, "cyou.joiplay.runtime.renpy.v7d7d1", 10100L),
+            EnvironmentComponent(R.string.environment_joiplay, "cyou.joiplay.runtime.renpy.v7d7d1", 10060L),
             EnvironmentComponent(R.string.environment_renpy86, "com.tyranor.runtime.renpy86", 8060003L),
-            EnvironmentComponent(R.string.environment_apeiria, "com.tyranor.bridge"),
+            EnvironmentComponent(R.string.environment_age, "com.tyranor.next.age", 6L),
+            EnvironmentComponent(R.string.environment_easyrpg, "com.tyranor.next.easyrpg", 1005L),
+            EnvironmentComponent(R.string.environment_shiinario, "com.tyranor.next.shiinario", 5L),
+            EnvironmentComponent(R.string.environment_yuris, "com.tyranor.next.yuris", 18L),
+            EnvironmentComponent(R.string.environment_godot3, "cyou.joiplay.runtime.godot3", 10060L),
+            EnvironmentComponent(R.string.environment_godot4, "cyou.joiplay.runtime.godot4", 10100L),
+            EnvironmentComponent(R.string.environment_rpgmaker, "cyou.joiplay.runtime.rpgmaker", 12200L),
+            EnvironmentComponent(R.string.environment_ruffle, "cyou.joiplay.runtime.ruffle", 10200L),
         )
     }
     val statuses = remember(components) {
@@ -68,6 +75,7 @@ internal fun EnvironmentCheckDialog(onDismiss: () -> Unit) {
     }
     AppAlertDialog(
         onDismissRequest = onDismiss,
+        textScrollEnabled = true,
         title = { Text(stringResource(R.string.environment_title), style = MaterialTheme.typography.titleMedium) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

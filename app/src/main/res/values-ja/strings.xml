@@ -2118,7 +2118,14 @@
     <string name="environment_minori">Minori</string>
     <string name="environment_joiplay">Ren\'Py 7.7.1（JoiPlay）</string>
     <string name="environment_renpy86">Ren\'Py 8.6</string>
-    <string name="environment_apeiria">Apeiria 入口</string>
+    <string name="environment_age">AGE エンジン</string>
+    <string name="environment_easyrpg">EasyRPG</string>
+    <string name="environment_shiinario">ShiinaRio</string>
+    <string name="environment_yuris">YU-RIS</string>
+    <string name="environment_godot3">Godot 3</string>
+    <string name="environment_godot4">Godot 4</string>
+    <string name="environment_rpgmaker">RPG Maker</string>
+    <string name="environment_ruffle">Ruffle</string>
     <string name="environment_installed">インストール済み</string>
     <string name="environment_missing">不足</string>
     <string name="recommendation_title">おすすめ設定</string>
