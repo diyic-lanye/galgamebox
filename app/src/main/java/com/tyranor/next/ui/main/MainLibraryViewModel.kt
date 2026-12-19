@@ -8,6 +8,7 @@ import com.tyranor.next.R
 import com.tyranor.next.core.cover.CoverScrapeTaskManager
 import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.game.cleanupDeletedGame
+import com.tyranor.next.core.game.launch.ManualEngineResolver
 import com.tyranor.next.core.game.manual.ManualEngineOverride
 import com.tyranor.next.core.game.storage.GameLibraryFacade
 import com.tyranor.next.core.game.storage.GameLibraryRepository
@@ -294,8 +295,10 @@ class MainLibraryViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             val updated = try {
                 withContext(Dispatchers.IO) {
-                    ManualEngineOverride.set(appContext, uri, engine)
-                    ManualEngineOverride.resolve(appContext, current, engine)
+                    // 先推导生效条目，推导失败时不留半截状态；成功后再写覆盖
+                    ManualEngineResolver.resolve(appContext, current, engine).also {
+                        ManualEngineOverride.set(appContext, uri, engine)
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

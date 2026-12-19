@@ -138,6 +138,7 @@ import com.tyranor.next.core.cover.CoverScraperService
 import com.tyranor.next.core.cover.decodeCoverSearchCandidate
 import com.tyranor.next.core.cover.encodeCoverSearchCandidate
 import com.tyranor.next.core.game.launch.EngineLauncher
+import com.tyranor.next.core.game.launch.ManualEngineResolver
 import com.tyranor.next.core.game.manual.AndroidAppGames
 import com.tyranor.next.core.game.manual.ManualEngineOverride
 import com.tyranor.next.core.game.storage.GameLibraryFacade
@@ -1844,7 +1845,7 @@ internal fun GameActions(
                     scope.launch(Dispatchers.Main.immediate) {
                         val resolved = withContext(Dispatchers.IO) {
                             ManualEngineOverride.set(context, game.uri, engine)
-                            ManualEngineOverride.resolve(context, game, engine)
+                            ManualEngineResolver.resolve(context, game, engine)
                         }
                         onGameUpdated(resolved)
                     }
@@ -2669,7 +2670,7 @@ private fun ManualEngineSwitchDialog(
     LaunchedEffect(game.uri) {
         val (saved, detectedEngine) = withContext(Dispatchers.IO) {
             ManualEngineOverride.get(context, game.uri) to
-                (ManualEngineOverride.detect(context, game)?.engine ?: EngineType.UNKNOWN)
+                (ManualEngineResolver.detect(context, game)?.engine ?: EngineType.UNKNOWN)
         }
         detected = detectedEngine
         selected = saved
@@ -2714,7 +2715,7 @@ private fun ManualEngineSwitchDialog(
                                     item(key = "group_$groupIndex") {
                                         Text(
                                             groupTitles.getOrElse(groupIndex) { "" },
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color = SecondaryTextColor,
                                             modifier = Modifier.padding(start = 4.dp, top = 6.dp),
                                         )
@@ -2738,7 +2739,7 @@ private fun ManualEngineSwitchDialog(
                 }
                 Text(
                     note,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = SecondaryTextColor,
                     modifier = Modifier.padding(top = 8.dp),
                 )

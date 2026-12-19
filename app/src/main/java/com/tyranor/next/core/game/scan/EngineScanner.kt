@@ -17,7 +17,6 @@ import com.tyranor.next.core.engine.runtime.RuntimeModuleIndex
 import com.tyranor.next.core.engine.runtime.RuntimeModuleRegistry
 import com.tyranor.next.core.engine.runtime.RuntimeModuleSnapshot
 import com.tyranor.next.core.game.manual.AndroidAppGames
-import com.tyranor.next.core.game.manual.ManualEngineOverride
 import com.tyranor.next.core.game.model.CmvsPaths
 import com.tyranor.next.core.game.model.GamePathUtils
 import com.tyranor.next.core.game.model.ScanGame
@@ -25,6 +24,8 @@ import com.tyranor.next.core.game.model.Xs4Ini
 import com.tyranor.next.core.game.storage.EngineDetectionRepository
 import com.tyranor.next.core.game.storage.GameLibraryFacade
 import com.tyranor.next.core.game.storage.GameLibraryRepository
+import com.tyranor.next.core.game.storage.GameOverridePartitions
+import com.tyranor.next.core.game.storage.GameOverridesRepository
 import com.tyranor.next.core.i18n.AppLocaleController
 import com.tyranor.next.core.settings.AppSettingsStore
 import kotlinx.coroutines.Dispatchers
@@ -129,6 +130,10 @@ object EngineScanner {
         // 在合并扫描结果前核对旧绑定，并恢复已重新启用的原模块。
         RuntimeModuleBindings.reconcile(context.applicationContext, restoreReenabled = true)
         val scanned = scanAll(context)
+        // 用户手动指定引擎类型的条目整行保留，重扫不改回扫描识别结果（一次批量读，不逐游戏查覆盖）
+        val manualEngineUris = GameOverridesRepository.gameUrisWithTyranoOverrideKey(
+            context.applicationContext, GameOverridePartitions.KEY_MANUAL_ENGINE,
+        )
         val refreshed = GameLibraryFacade.registerGames(context) { currentGames ->
             // 扫描或等待资源清理期间可能移除目录。只登记仍属于活动扫描根的结果。
             val activeRoots = GameLibraryFacade.loadRoots(context)
@@ -136,10 +141,6 @@ object EngineScanner {
                 activeRoots.any { root -> isGameUnderRoot(root, game.uri) }
             }
             // 读取落库时的发现结果与开关。注册等待清理期间，模块可能已被禁用。
-            // 用户手动指定引擎类型的条目整行保留，重扫不改回扫描识别结果。
-            val manualEngineUris = currentGames
-                .filter { ManualEngineOverride.get(context.applicationContext, it.uri) != null }
-                .mapTo(HashSet()) { it.uri }
             val merged = mergeRescanResults(
                 currentGames, activeScanned, RuntimeModuleRegistry.state.value,
                 AppSettingsStore.getEnabledRuntimeModules(context),

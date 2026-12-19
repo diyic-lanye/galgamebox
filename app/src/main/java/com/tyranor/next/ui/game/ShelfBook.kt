@@ -138,8 +138,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tyranor.next.R
-import com.tyranor.next.core.game.model.GameTitleTags
 import com.tyranor.next.core.engine.EngineType
+import com.tyranor.next.core.game.model.GameTitleTags
 import com.tyranor.next.core.game.model.ScanGame
 import com.tyranor.next.ui.common.RefreshRuntimeModulePlaytime
 import com.tyranor.next.ui.common.observeGamePlaytime

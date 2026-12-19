@@ -132,6 +132,31 @@ object GameOverridesRepository {
         if (!syncDone) runBlocking { ensureSynced(context) }
     }
 
+    /**
+     * 批量读取 tyrano 分区里带非空 [key] 的覆盖行所属游戏 URI（重扫保留「手动引擎类型」用）：
+     * 一次全表读，再叠加内存缓存与待落库记录（写路径缓存先行、落库排队），避免逐游戏 runBlocking。
+     */
+    internal suspend fun gameUrisWithTyranoOverrideKey(context: Context, key: String): Set<String> {
+        ensureSynced(context)
+        return withContext(Dispatchers.IO) {
+            val rows = HashMap<String, GameOverrideEntity?>()
+            GameLibraryDatabase.get(context).gameLibraryDao().getAllOverrideRows().forEach { rows[it.gameUri] = it }
+            synchronized(cacheLock) {
+                for ((uri, row) in rowCache) rows[uri] = row
+                for ((uri, row) in pendingRecords) rows[uri] = row
+            }
+            rows.values.filterNotNull().filter { partitionHasValue(it.tyranoJson, key) }.mapTo(HashSet()) { it.gameUri }
+        }
+    }
+
+    private fun partitionHasValue(json: String?, key: String): Boolean {
+        if (json.isNullOrBlank()) return false
+        return runCatching {
+            val partition = JSONObject(json)
+            partition.has(key) && !partition.isNull(key) && !partition.optString(key).isNullOrBlank()
+        }.getOrDefault(false)
+    }
+
     private suspend fun loadRowCached(context: Context, gameId: String): GameOverrideEntity? {
         while (true) {
             ensureSynced(context)
