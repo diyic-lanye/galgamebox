@@ -130,10 +130,14 @@ object EngineScanner {
         // 在合并扫描结果前核对旧绑定，并恢复已重新启用的原模块。
         RuntimeModuleBindings.reconcile(context.applicationContext, restoreReenabled = true)
         val scanned = scanAll(context)
-        // 用户手动指定引擎类型的条目整行保留，重扫不改回扫描识别结果（一次批量读，不逐游戏查覆盖）
+        // 用户手动指定引擎类型的条目保留其引擎 / 启动字段，重扫不改回扫描识别结果（一次批量读，不逐游戏查覆盖）；
+        // 目录已删除的手动条目与普通扫描条目一样清理，不留无法启动的僵尸记录。
+        val scannedUris = scanned.mapTo(HashSet()) { it.uri }
         val manualEngineUris = GameOverridesRepository.gameUrisWithTyranoOverrideKey(
             context.applicationContext, GameOverridePartitions.KEY_MANUAL_ENGINE,
-        )
+        ).filterTo(HashSet()) { uri ->
+            uri in scannedUris || GamePathUtils.isGameDirectoryReachable(context.applicationContext, uri)
+        }
         val refreshed = GameLibraryFacade.registerGames(context) { currentGames ->
             // 扫描或等待资源清理期间可能移除目录。只登记仍属于活动扫描根的结果。
             val activeRoots = GameLibraryFacade.loadRoots(context)
@@ -285,10 +289,26 @@ object EngineScanner {
         saved: ScanGame,
         allowedModules: Set<String>,
         discoverySucceeded: Boolean,
-        /** 用户手动指定了引擎类型的条目：整行保留，不被扫描识别改回（见 ManualEngineOverride）。 */
+        /** 用户手动指定了引擎类型的条目：保留其引擎 / 启动字段，其余（封面、绑定等）照常合并扫描结果（见 ManualEngineOverride）。 */
         keepSavedEngine: Boolean = false,
     ): ScanGame {
-        if (keepSavedEngine) return saved
+        val merged = mergeScannedGameFields(current, saved, allowedModules, discoverySucceeded)
+        if (!keepSavedEngine) return merged
+        return merged.copy(
+            engine = saved.engine,
+            launchTarget = saved.launchTarget,
+            externalModuleAlias = saved.externalModuleAlias,
+            runtimeModulePackage = saved.runtimeModulePackage,
+            launchFile = saved.launchFile,
+        )
+    }
+
+    private fun mergeScannedGameFields(
+        current: ScanGame,
+        saved: ScanGame,
+        allowedModules: Set<String>,
+        discoverySucceeded: Boolean,
+    ): ScanGame {
         val previous = RuntimeModuleBindings.builtInSystemNnn(saved)
         val fallbackPackage = previous.runtimeModulePackage?.takeIf {
             current.engine == EngineType.SYSTEMNNN && previous.isRuntimeModuleBound() && it.isNotBlank()

@@ -155,6 +155,7 @@ fun HomeScreen(
     onGameCoverUpdated: (String?, ScanGame) -> Unit = { _, updated -> onGameUpdated(updated) },
     onGameRenamed: ((String, String) -> Unit)? = null,
     onGameLaunchFileUpdated: ((String, String?) -> Unit)? = null,
+    onGameEngineUpdated: ((String, EngineType?) -> Unit)? = null,
     onGameBindingUpdated: (String, ScanGame) -> Unit = { _, updated -> onGameUpdated(updated) },
     onGameDeleted: (ScanGame) -> Unit,
     onRecentRemoved: (ScanGame) -> Unit,
@@ -250,6 +251,7 @@ fun HomeScreen(
                     if (updater != null) updater(uri, name) else replaceGame(game.copy(launchFile = name))
                 },
                 onGameBindingUpdated = onGameBindingUpdated,
+                onGameEngineUpdated = onGameEngineUpdated,
                 onEngineSettings = {
                     openPerGameSettingsFromSheet(context, game) { selectedGameUri = null }
                 },

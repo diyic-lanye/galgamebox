@@ -1,46 +1,63 @@
 package com.tyranor.next.core.game.launch
 
 import android.content.Context
-import android.net.Uri
-import androidx.documentfile.provider.DocumentFile
 import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.engine.external.ExternalEngineModuleRegistry
+import com.tyranor.next.core.game.model.GamePathUtils
 import com.tyranor.next.core.game.model.ScanGame
 import com.tyranor.next.core.game.scan.EngineScanner
 import com.tyranor.next.core.game.scan.EngineScanner.Detection
-import java.io.File
+import com.tyranor.next.core.i18n.AppLocaleController
 import java.util.Locale
 
 /**
  * 手动引擎类型 → 游戏库条目的推导（存储见 [com.tyranor.next.core.game.manual.ManualEngineOverride]）。
  *
- * 引擎取用户选择；启动目标优先沿用目录识别命中同一引擎时的结果，其余情况交给引擎按目录自选入口
- * （Ruffle 取目录内首个 `.swf`）。旧引擎的启动文件只在仍走 Windows exe 的引擎上保留 `.exe`。
+ * 引擎取用户选择；启动目标优先沿用目录识别命中同一引擎时的结果（MAGES. 多语言变体沿用已存 profile /
+ * 界面语言的选择），其余情况由目录内容推导入口（Godot 取 `.pck`、RPG Maker 取 rgss 档并据此选子运行时、
+ * Ruffle 取首个 `.swf`），再退回目录哨兵交给引擎自选。旧引擎的启动文件只在仍走 Windows exe 的引擎上保留 `.exe`。
  * 只推导启动方式，不触碰游戏目录。
  */
 object ManualEngineResolver {
 
-    /** [engine] 为 null 时按目录重新识别恢复自动。 */
+    /** 目录内文件名按需枚举（只有需要从目录找入口的引擎才会触发 SAF / 文件系统查询）。 */
+    internal fun interface DirFiles {
+        fun list(): List<String>
+
+        companion object {
+            val EMPTY = DirFiles { emptyList() }
+        }
+    }
+
+    /**
+     * [engine] 为 null 时改回自动：按目录重新识别恢复；目录不可达或识别不出（含未加载模块索引的
+     * 第三方运行时模块游戏）时保留现有条目，不降级为未知。
+     */
     fun resolve(context: Context, game: ScanGame, engine: EngineType?): ScanGame {
         val detected = detect(context, game)
-        return resolveFields(game, engine ?: detected?.engine ?: EngineType.UNKNOWN, detected, directoryFiles(context, game))
+        val uiLanguageTag = AppLocaleController.engineUiLanguageTag(context)
+        val dirFiles = DirFiles { directoryFiles(context, game) }
+        if (engine == null) {
+            val detectedEngine = detected?.engine?.takeIf { it != EngineType.UNKNOWN } ?: return game
+            return resolveFields(game, detectedEngine, detected, dirFiles, uiLanguageTag)
+        }
+        return resolveFields(game, engine, detected, dirFiles, uiLanguageTag)
     }
 
     internal fun resolveFields(
         game: ScanGame,
         engine: EngineType,
         detected: Detection?,
-        dirFiles: List<String>,
+        dirFiles: DirFiles = DirFiles.EMPTY,
+        uiLanguageTag: String? = null,
     ): ScanGame {
         val matched = detected?.takeIf { it.engine == engine }
-        val launchTarget = matched?.launchTarget?.takeIf { it.isNotBlank() }
-            ?: when (engine) {
-                EngineType.RUFFLE -> dirFiles.firstOrNull { it.endsWith(".swf", ignoreCase = true) }
-                    ?: EngineScanner.LAUNCH_TARGET_GAME_DIR
-                else -> EngineScanner.LAUNCH_TARGET_GAME_DIR
-            }
-        // RPG Maker 不写默认别名：宿主按启动目标扩展名自选子运行时（rgssad / rgss2a / rgss3a）
+        val launchTarget = matched?.let { EngineScanner.selectLaunchTarget(it, game.launchTarget, uiLanguageTag) }
+            ?: directoryEntry(engine, dirFiles)
+            ?: EngineScanner.LAUNCH_TARGET_GAME_DIR
+        // RPG Maker 不写默认别名：按 rgss 档扩展名选子运行时（rgssad / rgss2a / rgss3a）
         val alias = matched?.externalModuleAlias
+            ?: rpgMakerAlias(launchTarget)
             ?: ExternalEngineModuleRegistry.moduleForEngine(engine)?.defaultAlias?.takeUnless { engine == EngineType.RPGMAKER }
         // 旧引擎的入口文件对新引擎没有意义；只有仍走 Windows exe 的引擎保留 .exe 入口
         val keepsExe = engine in WINDOWS_EXE_ENGINES &&
@@ -54,40 +71,41 @@ object ManualEngineResolver {
         )
     }
 
-    /** 目录识别：SAF 树 / 文档 URI 走 DocumentFile，真实路径走 File；目录不可达返回 null。 */
+    /** 需要目录内入口文件的引擎：Godot `.pck`、RPG Maker rgss 档、Ruffle `.swf`；其余返回 null。 */
+    private fun directoryEntry(engine: EngineType, dirFiles: DirFiles): String? = when (engine) {
+        EngineType.GODOT3, EngineType.GODOT4 ->
+            dirFiles.list().firstOrNull { it.endsWith(".pck") && it.length > 4 }
+        EngineType.RPGMAKER ->
+            dirFiles.list().firstOrNull { rpgMakerAlias(it) != null }
+        EngineType.RUFFLE ->
+            dirFiles.list().firstOrNull { it.endsWith(".swf", ignoreCase = true) }
+        else -> null
+    }
+
+    private fun rpgMakerAlias(fileName: String): String? = when {
+        fileName.endsWith(".rgssad", ignoreCase = true) -> RPGM_ALIAS_XP
+        fileName.endsWith(".rgss2a", ignoreCase = true) -> RPGM_ALIAS_VX
+        fileName.endsWith(".rgss3a", ignoreCase = true) -> RPGM_ALIAS_VXACE
+        else -> null
+    }
+
+    /** 目录识别：经 [GamePathUtils.gameDirectoryDocument] 取目录句柄；目录不可达返回 null。 */
     internal fun detect(context: Context, game: ScanGame): Detection? {
-        val dir = gameDirectory(context, game) ?: return null
+        val dir = GamePathUtils.gameDirectoryDocument(context, game.uri) ?: return null
         return runCatching { EngineScanner.detectEngine(context.applicationContext, dir) }.getOrNull()
     }
 
-    /** 目录内文件名（Ruffle 等「目录里找入口文件」的引擎用）；不可达返回空列表。 */
     private fun directoryFiles(context: Context, game: ScanGame): List<String> =
         runCatching {
-            val uriText = game.uri.trim()
-            if (uriText.startsWith("content://", ignoreCase = true)) {
-                DocumentFile.fromTreeUri(context.applicationContext, Uri.parse(uriText))?.listFiles()
-                    ?.mapNotNull { it.name }
-                    .orEmpty()
-            } else {
-                File(uriText).listFiles()?.filter { it.isFile }?.map { it.name }.orEmpty()
-            }
+            GamePathUtils.gameDirectoryDocument(context, game.uri)?.listFiles()?.mapNotNull { it.name }.orEmpty()
         }.getOrDefault(emptyList())
-
-    private fun gameDirectory(context: Context, game: ScanGame): DocumentFile? {
-        val uriText = game.uri.trim()
-        return runCatching {
-            if (uriText.startsWith("content://", ignoreCase = true)) {
-                val uri = Uri.parse(uriText)
-                DocumentFile.fromTreeUri(context.applicationContext, uri)
-                    ?: DocumentFile.fromSingleUri(context.applicationContext, uri)?.parentFile
-            } else {
-                File(uriText).takeIf { it.isDirectory }?.let { DocumentFile.fromFile(it) }
-            }
-        }.getOrNull()
-    }
 
     /** 仍由 Windows exe 作为入口、保留旧 .exe 启动文件的引擎。 */
     private val WINDOWS_EXE_ENGINES = setOf(
         EngineType.PC, EngineType.CATSYSTEM2, EngineType.KIRIKIRI_WINLATOR, EngineType.UNITY,
     )
+
+    private const val RPGM_ALIAS_XP = "internal.rpgmxp"
+    private const val RPGM_ALIAS_VX = "internal.rpgmvx"
+    private const val RPGM_ALIAS_VXACE = "internal.rpgmvxace"
 }

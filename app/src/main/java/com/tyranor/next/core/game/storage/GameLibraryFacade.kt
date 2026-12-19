@@ -2,6 +2,7 @@ package com.tyranor.next.core.game.storage
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.engine.runtime.RuntimeModuleBindings
 import com.tyranor.next.core.game.guide.cleanupRemovedBooks
@@ -12,6 +13,7 @@ import com.tyranor.next.core.game.save.SystemNnnCleanupQueue
 import com.tyranor.next.core.game.save.sync.SaveSyncError
 import com.tyranor.next.core.game.save.sync.SaveSyncException
 import com.tyranor.next.core.game.scan.GameRootMatcher
+import com.tyranor.next.core.settings.PerGameSettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -387,6 +389,11 @@ object GameLibraryFacade {
 
     private suspend fun cleanupCommittedBookRemoval(context: Context, removed: List<ScanGame>) {
         if (removed.isEmpty()) return
+        // 条目离开游戏库后，其单游戏覆盖（含手动引擎类型）一并清理；重新加入时按扫描识别重新入库
+        removed.forEach { game ->
+            runCatching { PerGameSettingsStore.clear(context, game.uri) }
+                .onFailure { Log.w("GameLibraryFacade", "clear overrides failed uri=${game.uri}", it) }
+        }
         cleanupRemovedBooks(context, removed, withPendingReferences = { use ->
             bookCleanupWrites.update { use(gamesCache.orEmpty()) }
         }) {

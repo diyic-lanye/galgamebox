@@ -1414,8 +1414,9 @@ internal fun GameActions(
     val unknownEngineName = stringResource(R.string.engine_name_unknown)
     // 当前手动指定的引擎（null = 自动）；只用于条目摘要，切换弹窗自己再读一次
     var manualEngine by remember(game.uri) { mutableStateOf<EngineType?>(null) }
-    // 切换后条目引擎会变：随 engine 一起重读，摘要才能从「自动」换成「手动指定」
-    LaunchedEffect(game.uri, game.engine) {
+    // 切换后条目引擎会变、覆盖也会变：随 engine 与本地重读计数一起重读，摘要才能从「自动」换成「手动指定」
+    var manualEngineReload by remember(game.uri) { mutableIntStateOf(0) }
+    LaunchedEffect(game.uri, game.engine, manualEngineReload) {
         manualEngine = withContext(Dispatchers.IO) { ManualEngineOverride.get(context, game.uri) }
     }
     val manualEngineSummary = manualEngine?.let { manual ->
@@ -1838,16 +1839,26 @@ internal fun GameActions(
             onDismiss = { showEngineSwitchDialog = false },
             onConfirm = { engine ->
                 showEngineSwitchDialog = false
+                // 切换后重读覆盖，条目摘要立即从「自动」换成「手动指定」（或反之）
+                manualEngineReload++
                 val updater = onGameEngineUpdated
                 if (updater != null) {
                     updater(game.uri, engine)
                 } else {
                     scope.launch(Dispatchers.Main.immediate) {
-                        val resolved = withContext(Dispatchers.IO) {
-                            ManualEngineOverride.set(context, game.uri, engine)
-                            ManualEngineResolver.resolve(context, game, engine)
+                        val resolved = try {
+                            withContext(Dispatchers.IO) {
+                                ManualEngineResolver.resolve(context, game, engine).also {
+                                    ManualEngineOverride.set(context, game.uri, engine)
+                                }
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (throwable: Throwable) {
+                            Log.w(TAG, "manual engine switch failed uri=${game.uri}", throwable)
+                            null
                         }
-                        onGameUpdated(resolved)
+                        if (resolved != null) onGameUpdated(resolved)
                     }
                 }
             },

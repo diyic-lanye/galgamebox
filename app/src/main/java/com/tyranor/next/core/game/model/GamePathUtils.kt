@@ -87,6 +87,33 @@ object GamePathUtils {
             documentId(uri)?.let(::downloadMediaId) != null
     }
 
+    /**
+     * 游戏目录的 [DocumentFile] 句柄（扫描 / 手动引擎切换 / 重扫清理共用）：SAF 树 URI 走树根，
+     * 单文档 URI 取父目录（`fromTreeUri` 对非树 URI 会抛异常，先按 URI 形态分支），真实路径走 File。
+     * 解析失败或目录不存在返回 null。
+     */
+    fun gameDirectoryDocument(context: Context, uriText: String): DocumentFile? = try {
+        val trimmed = uriText.trim()
+        if (trimmed.startsWith("content://", ignoreCase = true)) {
+            val uri = Uri.parse(trimmed)
+            if (DocumentsContract.isTreeUri(uri)) {
+                DocumentFile.fromTreeUri(context.applicationContext, uri)
+            } else {
+                DocumentFile.fromSingleUri(context.applicationContext, uri)?.parentFile
+            }
+        } else {
+            File(trimmed).takeIf { it.isDirectory }?.let { DocumentFile.fromFile(it) }
+        }?.takeIf { it.isDirectory }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: RuntimeException) {
+        null
+    }
+
+    /** 游戏目录当前是否可读；URI 无法解析、目录被删除或授权失效均返回 false。 */
+    fun isGameDirectoryReachable(context: Context, uriText: String): Boolean =
+        gameDirectoryDocument(context, uriText)?.canRead() == true
+
     private fun documentId(uri: Uri): String? = try {
         // 混合 URI 取实际子文档的 ID，纯 tree URI 才取根 ID。
         if (uri.pathSegments.size == 2 && uri.pathSegments.first() == "tree") {
