@@ -690,6 +690,7 @@ private fun ColumnScope.MainTabPages(
                   onGameRenamed = libraryViewModel::renameGame,
                   onGameLaunchFileUpdated = libraryViewModel::updateLaunchFile,
                   onGameBindingUpdated = libraryViewModel::applyBindingUpdate,
+                  onGameEngineUpdated = libraryViewModel::updateManualEngine,
                   onGameDeleted = libraryViewModel::deleteGame,
                   onQuickLaunchToggle = libraryViewModel::toggleQuickLaunch,
                   onScanLibrary = libraryViewModel::scanLibrary,

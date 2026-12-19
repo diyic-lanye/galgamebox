@@ -17,6 +17,7 @@ import com.tyranor.next.core.engine.runtime.RuntimeModuleIndex
 import com.tyranor.next.core.engine.runtime.RuntimeModuleRegistry
 import com.tyranor.next.core.engine.runtime.RuntimeModuleSnapshot
 import com.tyranor.next.core.game.manual.AndroidAppGames
+import com.tyranor.next.core.game.manual.ManualEngineOverride
 import com.tyranor.next.core.game.model.CmvsPaths
 import com.tyranor.next.core.game.model.GamePathUtils
 import com.tyranor.next.core.game.model.ScanGame
@@ -135,9 +136,14 @@ object EngineScanner {
                 activeRoots.any { root -> isGameUnderRoot(root, game.uri) }
             }
             // 读取落库时的发现结果与开关。注册等待清理期间，模块可能已被禁用。
+            // 用户手动指定引擎类型的条目整行保留，重扫不改回扫描识别结果。
+            val manualEngineUris = currentGames
+                .filter { ManualEngineOverride.get(context.applicationContext, it.uri) != null }
+                .mapTo(HashSet()) { it.uri }
             val merged = mergeRescanResults(
                 currentGames, activeScanned, RuntimeModuleRegistry.state.value,
                 AppSettingsStore.getEnabledRuntimeModules(context),
+                manualEngineUris,
             )
             // 模块暂时不可用时保留原绑定，扫描根移除后不再保留关联条目。
             val kept = merged.filter { game ->
@@ -231,10 +237,16 @@ object EngineScanner {
      * 游戏记录及其标题/封面/元数据。调用方（rescanLibrary）会再按活动扫描根过滤。
      * 同 uri 若被扫描命中则以扫描结果为准（避免重复条目）。
      */
-    internal fun mergeScannedWithManual(current: List<ScanGame>, scanned: List<ScanGame>): List<ScanGame> {
+    internal fun mergeScannedWithManual(
+        current: List<ScanGame>,
+        scanned: List<ScanGame>,
+        manualEngineUris: Set<String> = emptySet(),
+    ): List<ScanGame> {
         val scannedUris = scanned.mapTo(HashSet()) { it.uri }
         val manual = current.filter { game ->
-            (game.engine.isManual || AndroidAppGames.isAndroidApp(game) || game.isRuntimeModuleBound()) &&
+            (game.engine.isManual || AndroidAppGames.isAndroidApp(game) || game.isRuntimeModuleBound() ||
+                // 手动指定引擎类型的条目即使本次扫描没有产出，也保留在库里（见 ManualEngineOverride）
+                game.uri in manualEngineUris) &&
                 game.uri !in scannedUris
         }
         return manual + scanned
@@ -245,6 +257,7 @@ object EngineScanner {
         scannedGames: List<ScanGame>,
         runtimeSnapshot: RuntimeModuleSnapshot,
         enabledPackages: Set<String>,
+        manualEngineUris: Set<String> = emptySet(),
     ): List<ScanGame> {
         val discoverySucceeded = runtimeSnapshot.lastError == null
         val allowedModules = if (discoverySucceeded) {
@@ -255,9 +268,11 @@ object EngineScanner {
         }
         val savedByUri = savedGames.associateBy { it.uri }
         val merged = scannedGames.map { current ->
-            savedByUri[current.uri]?.let { mergeScannedGame(current, it, allowedModules, discoverySucceeded) } ?: current
+            savedByUri[current.uri]?.let {
+                mergeScannedGame(current, it, allowedModules, discoverySucceeded, keepSavedEngine = current.uri in manualEngineUris)
+            } ?: current
         }
-        return mergeScannedWithManual(savedGames, merged).map { game ->
+        return mergeScannedWithManual(savedGames, merged, manualEngineUris).map { game ->
             if (game.engine == EngineType.RUNTIME_MODULE && game.runtimeModulePackage !in allowedModules) {
                 game.copy(engine = EngineType.UNKNOWN)
             } else game
@@ -269,7 +284,10 @@ object EngineScanner {
         saved: ScanGame,
         allowedModules: Set<String>,
         discoverySucceeded: Boolean,
+        /** 用户手动指定了引擎类型的条目：整行保留，不被扫描识别改回（见 ManualEngineOverride）。 */
+        keepSavedEngine: Boolean = false,
     ): ScanGame {
+        if (keepSavedEngine) return saved
         val previous = RuntimeModuleBindings.builtInSystemNnn(saved)
         val fallbackPackage = previous.runtimeModulePackage?.takeIf {
             current.engine == EngineType.SYSTEMNNN && previous.isRuntimeModuleBound() && it.isNotBlank()

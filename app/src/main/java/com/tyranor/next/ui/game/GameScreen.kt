@@ -139,6 +139,7 @@ import com.tyranor.next.core.cover.decodeCoverSearchCandidate
 import com.tyranor.next.core.cover.encodeCoverSearchCandidate
 import com.tyranor.next.core.game.launch.EngineLauncher
 import com.tyranor.next.core.game.manual.AndroidAppGames
+import com.tyranor.next.core.game.manual.ManualEngineOverride
 import com.tyranor.next.core.game.storage.GameLibraryFacade
 import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.engine.runtime.RuntimeModuleBindings
@@ -255,6 +256,7 @@ fun GameScreen(
     onGameRenamed: ((String, String) -> Unit)? = null,
     onGameLaunchFileUpdated: ((String, String?) -> Unit)? = null,
     onGameBindingUpdated: (String, ScanGame) -> Unit = { _, updated -> onGameUpdated(updated) },
+    onGameEngineUpdated: ((String, EngineType?) -> Unit)? = null,
     onGameDeleted: (ScanGame) -> Unit,
     onQuickLaunchToggle: (ScanGame) -> Boolean,
     onScanLibrary: () -> Unit,
@@ -385,6 +387,7 @@ fun GameScreen(
                         onGameCoverUpdated = onGameCoverUpdated,
                         onGameLaunchFileUpdated = onLaunchFileUpdated,
                         onGameBindingUpdated = onGameBindingUpdated,
+                        onGameEngineUpdated = onGameEngineUpdated,
                         onGameRenamed = onGameRenamed,
                         onDeleteGame = { deleteGame(game) },
                         onQuickLaunchToggle = { onQuickLaunchToggle(game) },
@@ -397,6 +400,7 @@ fun GameScreen(
                         onGameCoverUpdated = onGameCoverUpdated,
                         onGameLaunchFileUpdated = onLaunchFileUpdated,
                         onGameBindingUpdated = onGameBindingUpdated,
+                        onGameEngineUpdated = onGameEngineUpdated,
                         onEngineSettings = { openPerGameSettingsFromSheet(context, game) { selectedGameUri = null } },
                     )
                 }
@@ -1063,6 +1067,7 @@ internal fun GameActionsSheet(
     onGameCoverUpdated: (String?, ScanGame) -> Unit = { _, updated -> onGameUpdated(updated) },
     onGameLaunchFileUpdated: ((String, String?) -> Unit)? = null,
     onGameBindingUpdated: (String, ScanGame) -> Unit = { _, updated -> onGameUpdated(updated) },
+    onGameEngineUpdated: ((String, EngineType?) -> Unit)? = null,
     onEngineSettings: () -> Unit,
 ) {
     // 「增强」动效档由控制器接管抽屉的展开 / 收起 / 跟手下拉（见 ui/common/motion/SheetMotion.kt）
@@ -1090,6 +1095,7 @@ internal fun GameActionsSheet(
         onGameCoverUpdated = onGameCoverUpdated,
         onGameLaunchFileUpdated = onGameLaunchFileUpdated,
         onGameBindingUpdated = onGameBindingUpdated,
+        onGameEngineUpdated = onGameEngineUpdated,
     ) { ui ->
         AppBottomSheet(
             onDismissRequest = ::dismissSheet,
@@ -1175,6 +1181,7 @@ internal fun GameActions(
     onGameCoverUpdated: (String?, ScanGame) -> Unit,
     onGameLaunchFileUpdated: ((String, String?) -> Unit)?,
     onGameBindingUpdated: (String, ScanGame) -> Unit,
+    onGameEngineUpdated: ((String, EngineType?) -> Unit)? = null,
     content: @Composable (GameActionsUi) -> Unit,
 ) {
     val context = LocalContext.current
@@ -1239,6 +1246,7 @@ internal fun GameActions(
     var coverBinding by remember { mutableStateOf(false) }
     var coverBindError by rememberSaveable(game.uri) { mutableStateOf<String?>(null) }
     var showLaunchFilePicker by rememberSaveable(game.uri) { mutableStateOf(false) }
+    var showEngineSwitchDialog by rememberSaveable(game.uri) { mutableStateOf(false) }
     var showPatchConfirm by rememberSaveable(game.uri) { mutableStateOf(false) }
     var showPlayStatusDialog by rememberSaveable(game.uri) { mutableStateOf(false) }
     // 游玩状态抽屉副文本：逐源授权门——已绑定但未授权的来源不发起回读、不产出文案行；
@@ -1401,6 +1409,17 @@ internal fun GameActions(
     val drawerOnlinePatchTitle = stringResource(R.string.game_online_patch)
     val drawerGamePatchTitle = stringResource(R.string.game_dir_patch)
     val drawerEngineSettingsTitle = stringResource(R.string.settings_engine_settings)
+    val engineSwitchTitle = stringResource(R.string.game_engine_switch)
+    val unknownEngineName = stringResource(R.string.engine_name_unknown)
+    // 当前手动指定的引擎（null = 自动）；只用于条目摘要，切换弹窗自己再读一次
+    var manualEngine by remember(game.uri) { mutableStateOf<EngineType?>(null) }
+    // 切换后条目引擎会变：随 engine 一起重读，摘要才能从「自动」换成「手动指定」
+    LaunchedEffect(game.uri, game.engine) {
+        manualEngine = withContext(Dispatchers.IO) { ManualEngineOverride.get(context, game.uri) }
+    }
+    val manualEngineSummary = manualEngine?.let { manual ->
+        stringResource(R.string.game_engine_switch_manual_summary, manual.displayName)
+    }
     val drawerPrimaryColor = MaterialTheme.colorScheme.primary
     val saveFormatConvertedFormat = stringResource(R.string.save_format_converted_count)
     val saveFormatConvertedWithFailuresFormat = stringResource(R.string.save_format_converted_with_failures)
@@ -1673,6 +1692,23 @@ internal fun GameActions(
                 ),
             )
         }
+        // 手动切换引擎类型：自动识别有误或想换一条启动路线时，由用户指定引擎（或改回自动）。
+        if (game.engine != EngineType.ANDROID_APP) {
+            add(
+                GameActionItem(
+                    key = "engine_switch",
+                    title = engineSwitchTitle,
+                    summary = manualEngineSummary ?: stringResource(
+                        R.string.game_engine_switch_auto_summary,
+                        if (game.engine == EngineType.UNKNOWN) unknownEngineName else game.engine.displayName,
+                    ),
+                    icon = R.drawable.ic_sheet_settings,
+                    kind = GameActionKind.Dialog,
+                    iconTint = drawerPrimaryColor,
+                    onClick = { showEngineSwitchDialog = true },
+                ),
+            )
+        }
     }
     content(
         GameActionsUi(
@@ -1791,6 +1827,28 @@ internal fun GameActions(
                 showLaunchFilePicker = false
                 val updater = onGameLaunchFileUpdated
                 if (updater != null) updater(game.uri, name) else onGameUpdated(game.copy(launchFile = name))
+            },
+        )
+    }
+
+    if (showEngineSwitchDialog) {
+        ManualEngineSwitchDialog(
+            game = game,
+            onDismiss = { showEngineSwitchDialog = false },
+            onConfirm = { engine ->
+                showEngineSwitchDialog = false
+                val updater = onGameEngineUpdated
+                if (updater != null) {
+                    updater(game.uri, engine)
+                } else {
+                    scope.launch(Dispatchers.Main.immediate) {
+                        val resolved = withContext(Dispatchers.IO) {
+                            ManualEngineOverride.set(context, game.uri, engine)
+                            ManualEngineOverride.resolve(context, game, engine)
+                        }
+                        onGameUpdated(resolved)
+                    }
+                }
             },
         )
     }
@@ -2592,6 +2650,118 @@ private fun LaunchFileDialog(
 
 private val GameGridSideInset = 12.dp
 private val GameGridColumnGap = 10.dp
+
+/**
+ * 手动切换引擎类型：首项「自动」（按扫描识别启动）+ 分组的可选引擎单选；选中与扫描识别相同的引擎
+ * 等价于自动（确认时清除覆盖）。只改变启动方式，不触碰游戏目录。
+ */
+@Composable
+private fun ManualEngineSwitchDialog(
+    game: ScanGame,
+    onDismiss: () -> Unit,
+    onConfirm: (EngineType?) -> Unit,
+) {
+    val context = LocalContext.current
+    var loading by remember { mutableStateOf(true) }
+    var detected by remember { mutableStateOf<EngineType?>(null) }
+    var selected by remember { mutableStateOf<EngineType?>(null) }
+
+    LaunchedEffect(game.uri) {
+        val (saved, detectedEngine) = withContext(Dispatchers.IO) {
+            ManualEngineOverride.get(context, game.uri) to
+                (ManualEngineOverride.detect(context, game)?.engine ?: EngineType.UNKNOWN)
+        }
+        detected = detectedEngine
+        selected = saved
+        loading = false
+    }
+
+    val unknownEngineName = stringResource(R.string.engine_name_unknown)
+    val autoLabel = stringResource(
+        R.string.game_engine_switch_auto,
+        detected?.displayName ?: unknownEngineName,
+    )
+    val groupTitles = listOf(
+        stringResource(R.string.game_engine_switch_group_pc),
+        stringResource(R.string.game_engine_switch_group_builtin),
+        stringResource(R.string.game_engine_switch_group_external),
+    )
+    val note = stringResource(R.string.game_engine_switch_note)
+
+    AppAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.game_engine_switch), style = MaterialTheme.typography.titleMedium) },
+        text = {
+            Column(Modifier.fillMaxWidth()) {
+                BlurCrossfade(if (loading) 0 else 1) { pane ->
+                    when (pane) {
+                        0 -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
+                            DelayedProgress { CircularProgressIndicator() }
+                        }
+                        else -> MiuixSettingsTheme {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxWidth().dialogListFixedHeight(300.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                item(key = "auto") {
+                                    com.tyranor.next.ui.common.AppRadioRow(
+                                        selected = selected == null,
+                                        label = autoLabel,
+                                        onClick = { selected = null },
+                                    )
+                                }
+                                ManualEngineOverride.selectableEngines.forEachIndexed { groupIndex, group ->
+                                    item(key = "group_$groupIndex") {
+                                        Text(
+                                            groupTitles.getOrElse(groupIndex) { "" },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = SecondaryTextColor,
+                                            modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+                                        )
+                                    }
+                                    items(
+                                        count = group.size,
+                                        key = { index -> group[index].name },
+                                        contentType = { "engine" },
+                                    ) { index ->
+                                        val engine = group[index]
+                                        com.tyranor.next.ui.common.AppRadioRow(
+                                            selected = selected == engine,
+                                            label = engine.displayName,
+                                            onClick = { selected = engine },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Text(
+                    note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryTextColor,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        actions = listOf(
+            DialogActionButton(
+                text = stringResource(R.string.common_confirm),
+                role = DialogActionRole.Primary,
+                enabled = !loading,
+                onClick = {
+                    // 选中的就是扫描识别的引擎 → 等价于自动，清除覆盖
+                    onConfirm(selected?.takeIf { it != detected })
+                },
+            ),
+            DialogActionButton(
+                text = stringResource(R.string.common_cancel),
+                role = DialogActionRole.Cancel,
+                onClick = onDismiss,
+            ),
+        ),
+    )
+}
 
 /** 瀑布流先合并两侧留白再取整；等高网格对两侧留白分别取整。 */
 @Composable

@@ -2145,6 +2145,14 @@
     <string name="recommendation_route_external">外部 APK 宿主</string>
     <string name="recommendation_route_emulator">外置模拟器</string>
     <string name="recommendation_route_android">Android 应用</string>
+    <string name="game_engine_switch">切换引擎</string>
+    <string name="game_engine_switch_auto_summary">自动（扫描识别：%1$s）</string>
+    <string name="game_engine_switch_manual_summary">手动指定：%1$s</string>
+    <string name="game_engine_switch_auto">自动（按扫描识别启动，当前：%1$s）</string>
+    <string name="game_engine_switch_group_pc">Windows / Winlator</string>
+    <string name="game_engine_switch_group_builtin">内置引擎</string>
+    <string name="game_engine_switch_group_external">外置引擎宿主</string>
+    <string name="game_engine_switch_note">只改变启动方式，不改动游戏文件；无法运行时可改回「自动」。选择与扫描识别相同的引擎等同自动。</string>
     <string name="environment_open_pack">打开环境包</string>
     <string name="environment_pack_missing">未安装环境包，请先安装 GalgameBox 环境包</string>
     <string name="environment_update">需要更新</string>

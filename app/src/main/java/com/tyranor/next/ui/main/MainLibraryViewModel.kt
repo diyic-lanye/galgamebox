@@ -8,6 +8,7 @@ import com.tyranor.next.R
 import com.tyranor.next.core.cover.CoverScrapeTaskManager
 import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.game.cleanupDeletedGame
+import com.tyranor.next.core.game.manual.ManualEngineOverride
 import com.tyranor.next.core.game.storage.GameLibraryFacade
 import com.tyranor.next.core.game.storage.GameLibraryRepository
 import com.tyranor.next.core.i18n.AppLocaleController
@@ -281,6 +282,38 @@ class MainLibraryViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { MainLibraryStateReducer.updateLaunchFile(it, uri, launchFile) }
         persistSingleGameMutation(revision, current.copy(launchFile = launchFile)) { live ->
             live.copy(launchFile = launchFile)
+        }
+    }
+
+    /**
+     * 手动切换引擎类型（null = 改回自动）：覆盖值写入单游戏设置，再把解析出的引擎 / 启动目标
+     * 写回游戏条目；目录识别在 IO 线程完成，期间不阻塞列表。
+     */
+    fun updateManualEngine(uri: String, engine: EngineType?) {
+        val current = _uiState.value.games.firstOrNull { it.uri == uri } ?: return
+        viewModelScope.launch {
+            val updated = try {
+                withContext(Dispatchers.IO) {
+                    ManualEngineOverride.set(appContext, uri, engine)
+                    ManualEngineOverride.resolve(appContext, current, engine)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (throwable: Throwable) {
+                Log.w(TAG, "manual engine switch failed uri=$uri", throwable)
+                return@launch
+            }
+            val revision = stateRevision.incrementAndGet()
+            _uiState.update { MainLibraryStateReducer.replaceGame(it, updated) }
+            persistSingleGameMutation(revision, updated) { live ->
+                live.copy(
+                    engine = updated.engine,
+                    launchTarget = updated.launchTarget,
+                    externalModuleAlias = updated.externalModuleAlias,
+                    runtimeModulePackage = updated.runtimeModulePackage,
+                    launchFile = updated.launchFile,
+                )
+            }
         }
     }
 

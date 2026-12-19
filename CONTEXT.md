@@ -111,6 +111,10 @@ _Avoid_: 全局存档目录、存档重定向
 用户手动加入游戏库、或扫描时未命中任何已知引擎但根目录有主 exe 和大体积根文件（或含文件的根 `obb` 目录、ONScripter-RU 播放器）的 Windows 程序，经外置 Winlator 运行；不限定为已识别的视觉小说引擎家族。其运行参数属于 Winlator 设置域；未显式覆盖时，Leaf PAK 与 Silky's PLUS（`FileInfo.xml` + `Script.arc`）打包默认 WineD3D（XRING 同时默认 Vortek+Zink），其他 PC 继承容器默认；HuneX 的超大根级 `Witch.gdb` 在启动前备份为 `.bak`；PC 候选会降级中文/英文启动壳。
 _Avoid_: 未知引擎、Winlator 游戏
 
+**手动引擎类型（Manual Engine Type）**:
+用户在游戏操作面板为单个游戏显式指定的引擎类型，优先于扫描识别结果决定启动路线；可随时改回「自动」。它只改变启动方式，不改动游戏目录，也不改变扫描对目录内容的识别。
+_Avoid_: 引擎识别覆盖、强制引擎、改写引擎
+
 **Kirikiri (Winlator)（KIRIKIRI_WINLATOR）**:
 新一代 Kirikiri 打包的引擎类型，由外置 Winlator 承载；不进入内置 Kirikiroid2 / krkrsdl3 运行路径。
 _Avoid_: 普通 Kirikiri、Kirikiroid2 内核、手动添加的 PC 游戏

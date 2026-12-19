@@ -194,6 +194,8 @@ internal object GameOverridePartitions {
     const val KEY_YURIS_DEBUG_LOG = "yuris_debug_log"
     const val KEY_YURIS_MOUSE_MODE = "yuris_mouse_mode"
     const val KEY_YURIS_AUDIO = "yuris_audio"
+    // 单游戏手动引擎类型覆盖（与 ManualEngineOverride.KEY 字面量锚定）：值为 EngineType.name，null/缺键 = 跟随扫描识别
+    const val KEY_MANUAL_ENGINE = "manual_engine"
     const val ONS_OBJECT_KEY = "ons"
     const val KEY_RUNTIME_MODULE_SETTINGS = "runtime_module_settings"
 
@@ -267,6 +269,7 @@ internal object GameOverridePartitions {
         KEY_YURIS_SHOW_FPS, KEY_YURIS_SHOW_VERSION,
         KEY_YURIS_BILINEAR_SCALE, KEY_YURIS_FONT_FALLBACK, KEY_YURIS_PREFETCH,
         KEY_YURIS_SNAPSHOT_DEFER, KEY_YURIS_DEBUG_LOG, KEY_YURIS_MOUSE_MODE, KEY_YURIS_AUDIO,
+        KEY_MANUAL_ENGINE,
     )
     // Ren'Py 分区：版本选择 + 外置模块配置，显式建模防止未来收紧分区时丢键
     val RENPY_KEYS: Set<String> = setOf(

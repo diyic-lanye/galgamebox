@@ -139,6 +139,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tyranor.next.R
 import com.tyranor.next.core.game.model.GameTitleTags
+import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.game.model.ScanGame
 import com.tyranor.next.ui.common.RefreshRuntimeModulePlaytime
 import com.tyranor.next.ui.common.observeGamePlaytime
@@ -238,6 +239,7 @@ internal fun ShelfOpenBook(
     onGameCoverUpdated: (String?, ScanGame) -> Unit,
     onGameLaunchFileUpdated: ((String, String?) -> Unit)?,
     onGameBindingUpdated: (String, ScanGame) -> Unit,
+    onGameEngineUpdated: ((String, EngineType?) -> Unit)? = null,
     onGameRenamed: ((String, String) -> Unit)?,
     onDeleteGame: () -> Unit,
     onQuickLaunchToggle: () -> Boolean,
@@ -287,6 +289,7 @@ internal fun ShelfOpenBook(
             onGameCoverUpdated = onGameCoverUpdated,
             onGameLaunchFileUpdated = onGameLaunchFileUpdated,
             onGameBindingUpdated = onGameBindingUpdated,
+            onGameEngineUpdated = onGameEngineUpdated,
         ) { ui ->
             Dialog(
                 // 返回：翻到了后面的页先翻回来，在主书页时合上书

@@ -2145,6 +2145,14 @@
     <string name="recommendation_route_external">External APK runtime</string>
     <string name="recommendation_route_emulator">External emulator</string>
     <string name="recommendation_route_android">Android app</string>
+    <string name="game_engine_switch">Switch engine</string>
+    <string name="game_engine_switch_auto_summary">Auto (detected: %1$s)</string>
+    <string name="game_engine_switch_manual_summary">Manual: %1$s</string>
+    <string name="game_engine_switch_auto">Auto (launch as detected, currently: %1$s)</string>
+    <string name="game_engine_switch_group_pc">Windows / Winlator</string>
+    <string name="game_engine_switch_group_builtin">Built-in engines</string>
+    <string name="game_engine_switch_group_external">External engine hosts</string>
+    <string name="game_engine_switch_note">Only changes how the game is launched; game files are untouched. Switch back to Auto if it fails to run. Picking the same engine as detected is the same as Auto.</string>
     <string name="environment_open_pack">Open environment pack</string>
     <string name="environment_pack_missing">Environment pack is not installed. Install GalgameBox Environment first.</string>
     <string name="environment_update">Update required</string>
