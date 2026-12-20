@@ -1400,6 +1400,7 @@ internal fun GameActions(
     // MV/MZ 存档格式转化确认：待转化检测结果 + 已选定的 Artemis 补丁策略（两弹窗串联时保留）
     var rpgSaveDetection by remember(game.uri) { mutableStateOf<RpgSaveFormat.Detection?>(null) }
     var pendingPatchChoice by remember(game.uri) { mutableStateOf<EngineLauncher.ArtemisPatchChoice?>(null) }
+    var lastPatchChoice by remember(game.uri) { mutableStateOf<EngineLauncher.ArtemisPatchChoice?>(null) }
     val launchPreparation = remember(game.uri) { GameLaunchPreparation() }
     val batchScrapeRunningMessage = stringResource(R.string.game_batch_scraping_running)
     val coverDownloadFailedMessage = stringResource(R.string.game_cover_download_failed)
@@ -1476,7 +1477,7 @@ internal fun GameActions(
         // A late result must never reverse a dismissal or navigate out of another action.
         if (host.leaving) return@LaunchedEffect
         val result = completion.result ?: return@LaunchedEffect
-        launchError = result.toErrorState(context)?.withDroidDeckHint(context, game)
+        launchError = result.toErrorState(context, game)?.withDroidDeckHint(context, game)
         if (launchError == null) navigation.onGameLaunched()
     }
 
@@ -1490,9 +1491,10 @@ internal fun GameActions(
     // 发起启动；Artemis 需要 PFS 基础补丁且策略为“启动时询问”时，先弹窗确认再带选择启动
     /** Launches the selected game, optionally applying an explicit Artemis policy. */
     fun startLaunch(patchChoice: EngineLauncher.ArtemisPatchChoice? = null) {
+        lastPatchChoice = patchChoice
         scope.launch {
             try {
-                launchError = EngineLauncher.launch(context, game, patchChoice).toErrorState(context)?.withDroidDeckHint(context, game)
+                launchError = EngineLauncher.launch(context, game, patchChoice).toErrorState(context, game)?.withDroidDeckHint(context, game)
                 if (launchError == null) navigation.onGameLaunched()
             } finally {
                 launchPreparation.finish()
@@ -1520,8 +1522,9 @@ internal fun GameActions(
         }
     }
 
-    /** 启动前统一门：先 Artemis 补丁确认，再 MV/MZ 存档格式确认，最后才真正拉起。 */
-    fun beginLaunch() {
+    /** 启动前统一门：先 Artemis 补丁确认，再 MV/MZ 存档格式确认，最后才真正拉起。
+     *  [patchChoice] 非空表示重试时沿用上一次的补丁选择，不再重复询问。 */
+    fun beginLaunch(patchChoice: EngineLauncher.ArtemisPatchChoice? = null) {
         if (RuntimeModuleBindings.builtInSystemNnn(game).engine == EngineType.SYSTEMNNN) {
             // Neither Artemis nor RPG confirmation applies. Only a live user activation can hand off this launch.
             systemNnnRequest.launch(systemNnnLaunch.activeUri != null, systemNnnLaunch.completion?.uri == game.uri) {
@@ -1532,10 +1535,10 @@ internal fun GameActions(
         if (showPatchConfirm || rpgSaveDetection != null || !launchPreparation.tryBegin()) return
         scope.launch {
             launchPreparation.step {
-                if (EngineLauncher.needsArtemisPatchConfirm(context, game)) {
+                if (patchChoice == null && EngineLauncher.needsArtemisPatchConfirm(context, game)) {
                     showPatchConfirm = true
                 } else {
-                    launchWithSaveFormatGate(null)
+                    launchWithSaveFormatGate(patchChoice)
                 }
             }
         }
@@ -2006,7 +2009,18 @@ internal fun GameActions(
     }
 
     launchError?.let { state ->
-        LaunchErrorDialog(state = state, onDismiss = { launchError = null })
+        LaunchErrorDialog(
+            state = state,
+            onDismiss = { launchError = null },
+            onRetry = {
+                launchError = null
+                beginLaunch(lastPatchChoice)
+            },
+            onSwitchEngine = {
+                launchError = null
+                showEngineSwitchDialog = true
+            },
+        )
     }
 
     if (showPlayStatusDialog) {

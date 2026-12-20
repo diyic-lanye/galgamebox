@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 启动失败与异常退出诊断：启动失败弹窗展示原因分类、游戏/引擎/启动文件/错误代码及对应解决方法；游戏详情页启动失败时可重试、切换引擎、查看诊断日志，其它入口提供查看诊断日志与关闭。内置引擎在原生活动实际派发后记录最近一次启动会话；应用回到 Android 11+ 设备前台时归并 `ApplicationExitInfo` 与 `ENGINE_EXIT_*`，对启动失败、看门狗、JVM/原生崩溃、ANR、内存不足显示“游戏未正常运行”报告并给出处理方法。正常退出、被替换、用户停止不报告；Winlator/DroidDeck 等外部兼容层退出原因不可读，SystemNNN 共享进程诊断缺少启动会话归因，宿主绑定前的极早期崩溃及 Android 10 及以下系统不做退出归因。新增 JVM 回归 `LaunchExitClassifierTest`、`LaunchFailureCategoryTest`；真机验证 Fata Morgana 原生 Kirikiri 的启动成功会话、进程崩溃报告和游戏目录不可用前置错误。
 - 新增 DroidDeck（SteamOS/Proton）手动兜底：检测已安装的 `com.droiddeck.launcher` 后，游戏操作面板提供「用 DroidDeck 启动」；游戏目录可识别 Steam AppID（`steam_appid.txt` / `steam_settings/` / `steam_emu.ini`）时用其 `LAUNCH_GAME` 协议按 `app_id` + `game_source=STEAM` 直接启动，否则只打开 DroidDeck 主界面由用户在库中选择。DroidDeck 为独立可选软件（GPLv3），不再随交付包分发；主程序提供官方下载入口，启动失败弹窗也会提示并给出下载按钮。并可在「切换引擎」的「兼容环境」组把单个游戏的引擎手动指定为 DroidDeck，随后点「启动游戏」即交给 DroidDeck。
 - DroidDeck 非 Steam 游戏直达：按 DroidDeck 的默认路径映射、文件夹名和 CRC32 规则自动推导已添加游戏的 gameId；点「关联 DroidDeck 游戏」时先自动匹配当前游戏并写入 Tyranor 私有绑定，匹配成功时把 Tyranor 封面写成游戏目录 `icon.png` 供 DroidDeck 本地图标使用（不覆盖已有 icon.png/icon.ico）；匹配不到时才打开 DroidDeck 选择器。DroidDeck 只显示其库中已添加的游戏，新增游戏仍需在 DroidDeck 内完成。
 - 启动失败自动 Winlator 兜底：普通引擎启动失败且 Winlator 已安装时，自动再按 Winlator 启动一次；权限/存储/存档准备/目录解析等前置失败以及 DroidDeck 未安装不触发。自动兜底失败后仍显示原错误并附 DroidDeck 兜底提示。

@@ -95,12 +95,14 @@ import com.tyranor.next.ui.common.FloatingNavOutsideTapBridge
 import com.tyranor.next.ui.common.observeFloatingNavOutsideTaps
 import com.tyranor.next.ui.common.LaunchErrorDialog
 import com.tyranor.next.ui.common.LaunchErrorState
+import com.tyranor.next.ui.common.toErrorState
+import com.tyranor.next.core.game.launch.LaunchExitMonitor
+import com.tyranor.next.core.game.launch.LaunchExitReport
 import com.tyranor.next.core.game.launch.LaunchFailureBus
 import com.tyranor.next.ui.common.LiquidGlassNavigationBar
 import com.tyranor.next.ui.common.NavigationTabIcon
 import com.tyranor.next.ui.common.effectiveNavStyle
 import com.tyranor.next.ui.common.isSideRailLayout
-import com.tyranor.next.ui.common.toErrorState
 import com.tyranor.next.ui.common.syncErrorResource
 import com.tyranor.next.ui.common.glass.EnhancedLiquidGlassNavigationBar
 import com.tyranor.next.ui.common.glass.GlassShaderSupport
@@ -200,8 +202,28 @@ fun MainScreen(
   val interactScope = rememberCoroutineScope()
   var pendingSaveSync by remember { mutableStateOf<Job?>(null) }
   var pendingModuleReconcile by remember { mutableStateOf<Job?>(null) }
+  var pendingExitCheck by remember { mutableStateOf<Job?>(null) }
+  var exitReportToAck by remember { mutableStateOf<LaunchExitReport?>(null) }
   val moduleReconcileMutex = remember { Mutex() }
   val unselectedColor = UnselectedGrey
+
+  fun checkLaunchExit() {
+    if (pendingExitCheck?.isActive == true) return
+    pendingExitCheck = interactScope.launch {
+      try {
+        val report = withContext(Dispatchers.IO) { LaunchExitMonitor.check(context) }
+        // 已在显示其他弹窗时保留会话，等当前弹窗关闭后再检查，避免退出报告被直接丢弃。
+        if (report != null && globalLaunchError == null) {
+          exitReportToAck = report
+          globalLaunchError = report.toErrorState(context)
+        }
+      } catch (ce: CancellationException) {
+        throw ce
+      } catch (t: Throwable) {
+        android.util.Log.w("MainScreen", "launch exit check failed", t)
+      }
+    }
+  }
   LaunchedEffect(Unit) {
     withContext(Dispatchers.IO) { AppSettingsStore.initEngineTabs(context) }
     withContext(Dispatchers.IO) { AppSettingsStore.initEngineCardIcon(context) }
@@ -256,6 +278,9 @@ fun MainScreen(
         android.util.Log.w("MainScreen", "runtime module reconcile failed", t)
       }
     }
+    // 内置引擎/宿主只在本应用进程组内退出，回到前台时查询本次启动的诊断事件；
+    // Winlator/DroidDeck 等外部兼容层不可见，不会有这里的异常退出报告。
+    checkLaunchExit()
   }
   val navStyle = effectiveNavStyle()
   // 页面级返回处理后注册，仍优先处理网页历史和浮层关闭。
@@ -568,7 +593,20 @@ fun MainScreen(
   }
 
   globalLaunchError?.let { state ->
-    LaunchErrorDialog(state = state, onDismiss = { globalLaunchError = null })
+    LaunchErrorDialog(
+      state = state,
+      onDismiss = {
+        globalLaunchError = null
+        val report = exitReportToAck
+        exitReportToAck = null
+        if (report != null) {
+          LaunchExitMonitor.acknowledge(context, report)
+          checkLaunchExit()
+        } else {
+          checkLaunchExit()
+        }
+      },
+    )
   }
 }
 

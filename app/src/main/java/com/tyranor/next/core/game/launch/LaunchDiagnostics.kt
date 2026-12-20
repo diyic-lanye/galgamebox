@@ -29,6 +29,9 @@ internal class LaunchDiagnostics(engine: EngineType, private val operation: Stri
     var cmvsErrorReportedByHost = false
     var cmvsErrorUnassociated = false
 
+    /** 当前启动请求的诊断会话；AIN_AUDIT 只有 operationId，不视为可监控的游戏启动。 */
+    val launchId: String? get() = context.launchId
+
     fun attach(intent: Intent) {
         intent.putExtra(LaunchContract.DIAGNOSTIC_ENGINE, context.engine)
         context.launchId?.let { intent.putExtra(LaunchContract.DIAGNOSTIC_LAUNCH_ID, it) }

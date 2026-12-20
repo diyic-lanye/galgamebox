@@ -2,6 +2,7 @@ package com.core.siglus;
 
 import com.core.engine.EngineHostDiagnostic;
 import com.core.diagnostics.DiagnosticDetails;
+import com.core.diagnostics.DiagnosticTermination;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -353,6 +354,9 @@ public final class SiglusActivity extends AppCompatActivity implements
         if (filterMode) detachFilteredDisplay();
         if (startupProbe != null) startupProbe.dispose();
         if (loadingOverlay != null) loadingOverlay.dispose();
+        if (isFinishing() && engineReady && !faulted) {
+            EngineHostDiagnostic.recordTermination(this, DiagnosticTermination.NORMAL);
+        }
         destroyEngine(); // Native producer destruction precedes consumer disposal.
         super.onDestroy();
     }

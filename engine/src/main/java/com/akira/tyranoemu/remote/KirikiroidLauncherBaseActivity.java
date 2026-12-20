@@ -1,5 +1,6 @@
 package com.akira.tyranoemu.remote;
 
+import com.core.diagnostics.DiagnosticTermination;
 import com.core.engine.EngineHostDiagnostic;
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -963,6 +964,9 @@ public abstract class KirikiroidLauncherBaseActivity extends KR2Activity {
         }
         // This Activity has a dedicated process. Do not enter Cocos teardown first:
         // its RenderThread can still lock native state after that state is destroyed.
+        if (isFinishing() && launchSucceeded) {
+            EngineHostDiagnostic.recordTermination(this, DiagnosticTermination.NORMAL);
+        }
         Log.i(TAG, "terminate dedicated KR process before Cocos teardown");
         android.os.Process.killProcess(android.os.Process.myPid());
     }

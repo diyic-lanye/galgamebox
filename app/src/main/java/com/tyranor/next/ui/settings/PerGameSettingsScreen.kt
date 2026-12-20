@@ -3280,7 +3280,7 @@ private fun Xs4AdvancedSection(
                 auditing = true
                 scope.launch {
                     try {
-                        auditError = EngineLauncher.auditXs4(context, game).toErrorState(context)
+                        auditError = EngineLauncher.auditXs4(context, game).toErrorState(context, game)
                     } finally {
                         auditing = false
                     }
@@ -3288,7 +3288,7 @@ private fun Xs4AdvancedSection(
             },
         )
     }
-    auditError?.let { LaunchErrorDialog(it) { auditError = null } }
+    auditError?.let { LaunchErrorDialog(it, onDismiss = { auditError = null }) }
 }
 
 @Composable

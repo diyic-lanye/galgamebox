@@ -2,6 +2,7 @@ package com.core.fvp;
 
 import com.core.engine.EngineHostDiagnostic;
 import com.core.diagnostics.DiagnosticDetails;
+import com.core.diagnostics.DiagnosticTermination;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Bundle;
@@ -68,6 +69,7 @@ public final class FvpActivity extends AppCompatActivity implements
 
     private long handle = 0L;
     private boolean running = false;
+    private boolean engineFailed;
     private volatile boolean surfaceReady = false;
     private boolean resumed;
     private boolean windowFocused;
@@ -183,6 +185,9 @@ public final class FvpActivity extends AppCompatActivity implements
         if (startupProbe != null) startupProbe.dispose();
         if (loadingOverlay != null) loadingOverlay.dispose();
         stopFrameLoop();
+        if (isFinishing() && handle != 0L && !engineFailed) {
+            EngineHostDiagnostic.recordTermination(this, DiagnosticTermination.NORMAL);
+        }
         destroyEngine();
         super.onDestroy();
     }
@@ -382,7 +387,10 @@ public final class FvpActivity extends AppCompatActivity implements
 
         int status = NativeRfvp.step(handle, dtMs);
         if (status != 0) {
-            if (status < 0) EngineHostDiagnostic.ENGINE_NATIVE_RUNTIME_FAILED.record(this, new DiagnosticDetails(status));
+            if (status < 0) {
+                engineFailed = true;
+                EngineHostDiagnostic.ENGINE_NATIVE_RUNTIME_FAILED.record(this, new DiagnosticDetails(status));
+            }
             finish();
             return;
         }

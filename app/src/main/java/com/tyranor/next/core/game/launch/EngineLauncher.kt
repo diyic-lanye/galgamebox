@@ -280,6 +280,7 @@ object EngineLauncher {
         game: ScanGame,
         patchChoice: ArtemisPatchChoice? = null,
     ): LaunchResult {
+        withContext(Dispatchers.IO) { LaunchSessionStore.clear(context) }
         val direct = launchDirect(context, game, patchChoice)
         if (shouldAutoFallbackToWinlator(context, game, direct)) {
             val fallback = launchWindowsViaWinlator(
@@ -311,7 +312,7 @@ object EngineLauncher {
             }
         }
         val entry = RuntimeModuleBindings.builtInSystemNnn(game)
-        return withLaunchDiagnostics(entry.engine) {
+        return withLaunchDiagnostics(engine = entry.engine) {
             // Runtime save admission and dispatch must consume one discovered module identity.
             val runtimeModule = if (entry.engine == EngineType.RUNTIME_MODULE) {
                 when (val discovery = RuntimeModuleRegistry.refresh(context)) {
@@ -835,6 +836,8 @@ object EngineLauncher {
                     return failure
                 }
             }
+            // 仅内置引擎真正交接到宿主进程后才建立退出会话；外部兼容层与回到已有任务不在此列。
+            runCatching { diagnostics?.launchId?.let { LaunchSessionStore.record(context, game, it) } }
             completeLaunch(context, game, onDispatched)
         } catch (ce: CancellationException) {
             throw ce // 取消不是启动失败，原样传播给调用方

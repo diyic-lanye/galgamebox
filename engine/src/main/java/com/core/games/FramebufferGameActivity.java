@@ -2,6 +2,7 @@ package com.core.games;
 
 import com.core.engine.EngineHostDiagnostic;
 import com.core.diagnostics.DiagnosticDetails;
+import com.core.diagnostics.DiagnosticTermination;
 import android.app.Dialog;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -585,6 +586,9 @@ public final class FramebufferGameActivity extends AppCompatActivity
             }
             detachFilterView();
         }
+        if (isFinishing() && handle != 0L) {
+            EngineHostDiagnostic.recordTermination(this, DiagnosticTermination.NORMAL);
+        }
         closeGame(); // 引擎先于消费方停止产帧。
         releaseProxy();
         super.onDestroy();
@@ -723,7 +727,11 @@ public final class FramebufferGameActivity extends AppCompatActivity
 
         int status = NativeGames.fbStep(handle, dtMs);
         if (status != 0) {
-            if (status < 0) EngineHostDiagnostic.ENGINE_NATIVE_RUNTIME_FAILED.record(this, new DiagnosticDetails(status));
+            if (status < 0) {
+                EngineHostDiagnostic.ENGINE_NATIVE_RUNTIME_FAILED.record(this, new DiagnosticDetails(status));
+            } else {
+                EngineHostDiagnostic.recordTermination(this, DiagnosticTermination.NORMAL);
+            }
             closeGame();
             finish();
             return;

@@ -11,6 +11,9 @@ import com.core.diagnostics.DiagnosticDetails
 import com.core.diagnostics.DiagnosticSeverity
 import com.core.diagnostics.DiagnosticSource
 import com.core.diagnostics.Diagnostics
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -27,6 +30,19 @@ internal object DiagnosticExits {
             runCatching { importRecent(context) }
         } finally {
             running.set(false)
+        }
+    }
+
+    /** 等待应用启动时触发的后台刷新结束，再导入一次；用于必须拿到本轮结果的退出检查。 */
+    suspend fun refreshNow(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        withContext(Dispatchers.IO) {
+            while (!running.compareAndSet(false, true)) delay(25L)
+            try {
+                runCatching { importRecent(context) }
+            } finally {
+                running.set(false)
+            }
         }
     }
 

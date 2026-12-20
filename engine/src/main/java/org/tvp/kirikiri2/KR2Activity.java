@@ -28,7 +28,9 @@ import java.io.FileOutputStream;
 import androidx.core.content.ContextCompat;
 import bridge.NativeBridge;
 import bridge.KrPathUtils;
+import com.core.diagnostics.DiagnosticTermination;
 import com.core.engine.DoubleBackExit;
+import com.core.engine.EngineHostDiagnostic;
 import com.core.engine.KrkrStartupDialogPolicy;
 import com.core.engine.LaunchContract;
 import com.core.nativeplugin.NativeLibraryLoader;
@@ -240,6 +242,9 @@ public class KR2Activity extends Cocos2dxActivity {
         // unsafe mixed Java/native teardown.
         try {
             android.util.Log.i("KR2Activity", "engine exit: terminate dedicated KRKR process");
+            if (sInstance != null) {
+                EngineHostDiagnostic.recordTermination(sInstance, DiagnosticTermination.NORMAL);
+            }
             android.os.Process.killProcess(android.os.Process.myPid());
         } catch (Throwable ignored) { }
     }
