@@ -1718,7 +1718,7 @@ object EngineLauncher {
                 graphicsDriver = winlator.graphicsDriver,
                 dxwrapper = winlator.dxwrapper,
                 screenSize = winlator.screenSize,
-                lcAll = WinlatorFallbackPolicy.lcAll(game.engine, winlator.lcAll),
+                lcAll = GameTextLocaleDetector.winlatorLocale(context, game, winlator.lcAll),
                 tz = winlator.tz,
                 box64Preset = winlator.box64Preset,
                 execArgs = UnityWinlatorArgs.execArgs(game.engine, winlator.screenSize),
@@ -1887,7 +1887,7 @@ object EngineLauncher {
         putExtra(LaunchContract.GAME_PATH, File(path).canonicalPath)
         putExtra(LaunchContract.ROOT_URI, game.uri)
         putExtra(LaunchContract.LAUNCH_MODE, LaunchContract.LAUNCH_MODE_ETHORNELL)
-        putExtra(LaunchContract.ETHORNELL_NLS, settings.ethornellNls)
+        putExtra(LaunchContract.ETHORNELL_NLS, GameTextLocaleDetector.ethornellNls(context, game, settings.ethornellNls))
         putExtra(LaunchContract.ETHORNELL_FONT_PATH, EthornellPaths.validatedFont(context.filesDir, settings.ethornellFont))
         putExtra(LaunchContract.ETHORNELL_USER_DATA_DIR, EthornellPaths.gameUserDataDir(File(path)).absolutePath)
         putExtra(LaunchContract.UI_LANGUAGE_TAG, com.tyranor.next.core.i18n.AppLocaleController.wrap(context).resources.configuration.locales[0].toLanguageTag())
