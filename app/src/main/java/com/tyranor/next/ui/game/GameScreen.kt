@@ -1251,6 +1251,7 @@ internal fun GameActions(
     var coverBindError by rememberSaveable(game.uri) { mutableStateOf<String?>(null) }
     var showLaunchFilePicker by rememberSaveable(game.uri) { mutableStateOf(false) }
     var showEngineSwitchDialog by rememberSaveable(game.uri) { mutableStateOf(false) }
+    var showTextConfigDialog by rememberSaveable(game.uri) { mutableStateOf(false) }
     var showPatchConfirm by rememberSaveable(game.uri) { mutableStateOf(false) }
     var showPlayStatusDialog by rememberSaveable(game.uri) { mutableStateOf(false) }
     // 游玩状态抽屉副文本：逐源授权门——已绑定但未授权的来源不发起回读、不产出文案行；
@@ -1414,6 +1415,8 @@ internal fun GameActions(
     val drawerGamePatchTitle = stringResource(R.string.game_dir_patch)
     val drawerEngineSettingsTitle = stringResource(R.string.settings_engine_settings)
     val engineSwitchTitle = stringResource(R.string.game_engine_switch)
+    val textFixTitle = stringResource(R.string.text_fix_title)
+    val textFixSummary = stringResource(R.string.text_fix_summary)
     val unknownEngineName = stringResource(R.string.engine_name_unknown)
     val droidDeckLaunchTitle = stringResource(R.string.droiddeck_launch)
     val droidDeckLaunchSummary = stringResource(R.string.droiddeck_launch_summary)
@@ -1822,6 +1825,24 @@ internal fun GameActions(
                 ),
             )
         }
+        if (game.engine != EngineType.ANDROID_APP &&
+            game.engine != EngineType.PSP &&
+            game.engine != EngineType.NINTENDO_SWITCH &&
+            game.engine != EngineType.RUNTIME_MODULE &&
+            game.engine != EngineType.UNKNOWN
+        ) {
+            add(
+                GameActionItem(
+                    key = "text_config",
+                    title = textFixTitle,
+                    summary = textFixSummary,
+                    icon = R.drawable.ic_sheet_settings,
+                    kind = GameActionKind.Dialog,
+                    iconTint = drawerPrimaryColor,
+                    onClick = { showTextConfigDialog = true },
+                ),
+            )
+        }
     }
     content(
         GameActionsUi(
@@ -1941,6 +1962,14 @@ internal fun GameActions(
                 val updater = onGameLaunchFileUpdated
                 if (updater != null) updater(game.uri, name) else onGameUpdated(game.copy(launchFile = name))
             },
+        )
+    }
+
+    if (showTextConfigDialog) {
+        TextConfigDialog(
+            game = game,
+            onDismiss = { showTextConfigDialog = false },
+            onSaved = { showTextConfigDialog = false },
         )
     }
 
