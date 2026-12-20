@@ -2153,6 +2153,12 @@
     <string name="game_engine_switch_group_builtin">内蔵エンジン</string>
     <string name="game_engine_switch_group_external">外部エンジンホスト</string>
     <string name="game_engine_switch_note">起動方法のみを変更し、ゲームファイルは変更しません。起動できない場合は「自動」に戻してください。検出結果と同じエンジンを選んだ場合は自動と同じ扱いになります。</string>
+    <string name="droiddeck_launch">DroidDeck で起動</string>
+    <string name="droiddeck_launch_summary">SteamOS/Proton 互換ルート（DroidDeck のインストールが必要）</string>
+    <string name="droiddeck_launch_started_direct">DroidDeck で起動中（Steam AppID）</string>
+    <string name="droiddeck_launch_started_app">DroidDeck を開きました。ライブラリからゲームを選択してください</string>
+    <string name="droiddeck_not_installed">DroidDeck が未インストールです。先に別途インストールしてください</string>
+    <string name="droiddeck_launch_failed">DroidDeck を開けませんでした</string>
     <string name="environment_open_pack">環境パックを開く</string>
     <string name="environment_pack_missing">環境パックが未インストールです。先に GalgameBox 環境パックをインストールしてください。</string>
     <string name="environment_update">更新が必要</string>

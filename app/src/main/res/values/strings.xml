@@ -2153,6 +2153,12 @@
     <string name="game_engine_switch_group_builtin">内置引擎</string>
     <string name="game_engine_switch_group_external">外置引擎宿主</string>
     <string name="game_engine_switch_note">只改变启动方式，不改动游戏文件；无法运行时可改回「自动」。选择与扫描识别相同的引擎等同自动。</string>
+    <string name="droiddeck_launch">用 DroidDeck 启动</string>
+    <string name="droiddeck_launch_summary">SteamOS/Proton 兼容路线（需已安装 DroidDeck）</string>
+    <string name="droiddeck_launch_started_direct">正在用 DroidDeck 启动（Steam AppID）</string>
+    <string name="droiddeck_launch_started_app">已打开 DroidDeck；请在 DroidDeck 的库中选择该游戏</string>
+    <string name="droiddeck_not_installed">未安装 DroidDeck，请先单独安装 DroidDeck</string>
+    <string name="droiddeck_launch_failed">无法打开 DroidDeck</string>
     <string name="environment_open_pack">打开环境包</string>
     <string name="environment_pack_missing">未安装环境包，请先安装 GalgameBox 环境包</string>
     <string name="environment_update">需要更新</string>

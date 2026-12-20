@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 新增 DroidDeck（SteamOS/Proton）手动兜底：检测已安装的 `com.droiddeck.launcher` 后，游戏操作面板提供「用 DroidDeck 启动」；游戏目录可识别 Steam AppID（`steam_appid.txt` / `steam_settings/` / `steam_emu.ini`）时用其 `LAUNCH_GAME` 协议按 `app_id` + `game_source=STEAM` 直接启动，否则只打开 DroidDeck 主界面由用户在库中选择。DroidDeck 为独立可选 APK（GPLv3），不并入环境包、不参与自动兜底；不读写游戏文件和 DroidDeck 存档。
 - 新增单游戏「切换引擎」：游戏操作抽屉与「翻开的书」可把某个游戏手动指定为另一引擎启动或改回自动（弹窗按 Windows / Winlator、内置引擎、外置引擎宿主分组单选，选中与扫描识别相同的引擎等同自动）。覆盖随单游戏设置保存，重扫保留该条目（重扫一次批量读取覆盖行，不逐游戏查询）；只改变启动方式，不改动游戏目录。新增 `EngineScannerManualEngineTest`、`ManualEngineResolverTest`；实测《海市蜃楼之馆》Kirikiri ↔ Kirikiri (Winlator) 来回切换与改回自动，条目与覆盖均正确落库。
 - 环境包增加 AGE、EasyRPG、ShiinaRio、YU-RIS、Godot 3、Godot 4、RPG Maker、Ruffle 运行时；环境依赖检查同步列出 13 项；移除 Apeiria 独立入口及其依赖检查。
 - 使用说明改为在任意可访问文件夹添加游戏，不再要求固定 `/sdcard/galgame` 目录。

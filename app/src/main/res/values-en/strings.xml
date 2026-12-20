@@ -2153,6 +2153,12 @@
     <string name="game_engine_switch_group_builtin">Built-in engines</string>
     <string name="game_engine_switch_group_external">External engine hosts</string>
     <string name="game_engine_switch_note">Only changes how the game is launched; game files are untouched. Switch back to Auto if it fails to run. Picking the same engine as detected is the same as Auto.</string>
+    <string name="droiddeck_launch">Launch with DroidDeck</string>
+    <string name="droiddeck_launch_summary">SteamOS/Proton compatibility route (DroidDeck must be installed)</string>
+    <string name="droiddeck_launch_started_direct">Launching with DroidDeck (Steam AppID)</string>
+    <string name="droiddeck_launch_started_app">Opened DroidDeck; choose the game in its library</string>
+    <string name="droiddeck_not_installed">DroidDeck is not installed; install it separately first</string>
+    <string name="droiddeck_launch_failed">Could not open DroidDeck</string>
     <string name="environment_open_pack">Open environment pack</string>
     <string name="environment_pack_missing">Environment pack is not installed. Install GalgameBox Environment first.</string>
     <string name="environment_update">Update required</string>

@@ -138,6 +138,7 @@ import com.tyranor.next.core.cover.CoverScraperService
 import com.tyranor.next.core.cover.decodeCoverSearchCandidate
 import com.tyranor.next.core.cover.encodeCoverSearchCandidate
 import com.tyranor.next.core.game.launch.EngineLauncher
+import com.tyranor.next.core.game.launch.DroidDeckLauncher
 import com.tyranor.next.core.game.launch.ManualEngineResolver
 import com.tyranor.next.core.game.manual.AndroidAppGames
 import com.tyranor.next.core.game.manual.ManualEngineOverride
@@ -1412,6 +1413,13 @@ internal fun GameActions(
     val drawerEngineSettingsTitle = stringResource(R.string.settings_engine_settings)
     val engineSwitchTitle = stringResource(R.string.game_engine_switch)
     val unknownEngineName = stringResource(R.string.engine_name_unknown)
+    val droidDeckLaunchTitle = stringResource(R.string.droiddeck_launch)
+    val droidDeckLaunchSummary = stringResource(R.string.droiddeck_launch_summary)
+    val droidDeckStartedDirect = stringResource(R.string.droiddeck_launch_started_direct)
+    val droidDeckStartedApp = stringResource(R.string.droiddeck_launch_started_app)
+    val droidDeckNotInstalled = stringResource(R.string.droiddeck_not_installed)
+    val droidDeckLaunchFailed = stringResource(R.string.droiddeck_launch_failed)
+    val droidDeckInstalled = remember(context) { DroidDeckLauncher.isInstalled(context) }
     // 当前手动指定的引擎（null = 自动）；只用于条目摘要，切换弹窗自己再读一次
     var manualEngine by remember(game.uri) { mutableStateOf<EngineType?>(null) }
     // 切换后条目引擎会变、覆盖也会变：随 engine 与本地重读计数一起重读，摘要才能从「自动」换成「手动指定」
@@ -1676,6 +1684,40 @@ internal fun GameActions(
                     kind = GameActionKind.Detail,
                     iconTint = drawerPrimaryColor,
                     onClick = { navigation.openDetail(GameDetailDestination.GamePatch) },
+                ),
+            )
+        }
+        // DroidDeck（SteamOS/Proton）可选兜底：独立安装，支持时直接把当前游戏交给它或打开其库。
+        if (droidDeckInstalled && DroidDeckLauncher.supports(game.engine)) {
+            add(
+                GameActionItem(
+                    key = "droiddeck_launch",
+                    title = droidDeckLaunchTitle,
+                    summary = droidDeckLaunchSummary,
+                    icon = R.drawable.ic_sheet_launch_file,
+                    iconTint = drawerPrimaryColor,
+                    onClick = {
+                        when (val outcome = DroidDeckLauncher.launch(context, game)) {
+                            is DroidDeckLauncher.Outcome.Started -> {
+                                if (outcome.appId != null) {
+                                    GameLibraryFacade.recordRecentGame(context, game)
+                                }
+                                AppNotice.makeText(
+                                    context,
+                                    if (outcome.appId != null) droidDeckStartedDirect else droidDeckStartedApp,
+                                    Toast.LENGTH_SHORT,
+                                    AppNotice.Kind.Info,
+                                ).show()
+                                navigation.close()
+                            }
+                            DroidDeckLauncher.Outcome.NotInstalled -> AppNotice.makeText(
+                                context, droidDeckNotInstalled, Toast.LENGTH_SHORT, AppNotice.Kind.Failure,
+                            ).show()
+                            is DroidDeckLauncher.Outcome.Failed -> AppNotice.makeText(
+                                context, droidDeckLaunchFailed, Toast.LENGTH_SHORT, AppNotice.Kind.Failure,
+                            ).show()
+                        }
+                    },
                 ),
             )
         }
