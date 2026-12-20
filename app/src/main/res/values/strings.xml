@@ -2176,6 +2176,17 @@
     <string name="text_fix_title">文字乱码修复</string>
     <string name="text_fix_summary">手动调整 Winlator 语言 / 各引擎文本编码</string>
     <string name="text_fix_detected">当前游戏自动识别：%1$s</string>
+    <string name="text_fix_route">引擎路线：%1$s / %2$s</string>
+    <string name="text_fix_route_auto_file">自动启动文件</string>
+    <string name="text_fix_effective_locale">当前生效 Winlator 语言：%1$s（来源：%2$s）</string>
+    <string name="text_fix_source_game">本游戏覆盖</string>
+    <string name="text_fix_source_global">全局设置</string>
+    <string name="text_fix_source_auto">自动检测</string>
+    <string name="text_fix_locale_unset">未设置（使用 Winlator 容器默认）</string>
+    <string name="text_fix_codepage">预计 Windows 代码页：%1$s（Winlator/Proton 由 locale 推导）</string>
+    <string name="text_fix_codepage_unknown">未确定</string>
+    <string name="text_fix_conflict">检测为“%1$s”，但当前按“%2$s”启动，文本会使用错误代码页。建议点“按检测结果填入”。</string>
+    <string name="text_fix_autofix">按检测结果填入</string>
     <string name="text_fix_detected_chinese">中文包（chs/cn/官中 等）</string>
     <string name="text_fix_detected_japanese">日文包（jp/ja/日文 等）</string>
     <string name="text_fix_detected_korean">韩文包（kr/ko 等）</string>

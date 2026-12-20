@@ -2176,6 +2176,17 @@
     <string name="text_fix_title">文字化け修復</string>
     <string name="text_fix_summary">Winlator の言語 / 各エンジンの文字コードを手動調整</string>
     <string name="text_fix_detected">自動検出：%1$s</string>
+    <string name="text_fix_route">エンジン経路：%1$s / %2$s</string>
+    <string name="text_fix_route_auto_file">自動起動ファイル</string>
+    <string name="text_fix_effective_locale">有効な Winlator ロケール：%1$s（取得元：%2$s）</string>
+    <string name="text_fix_source_game">このゲームの上書き</string>
+    <string name="text_fix_source_global">グローバル設定</string>
+    <string name="text_fix_source_auto">自動検出</string>
+    <string name="text_fix_locale_unset">未設定（Winlator コンテナの既定を使用）</string>
+    <string name="text_fix_codepage">推定 Windows コードページ：%1$s（Winlator/Proton がロケールから算出）</string>
+    <string name="text_fix_codepage_unknown">未確定</string>
+    <string name="text_fix_conflict">「%1$s」と検出されましたが、現在は「%2$s」で起動されます。誤ったコードページで表示されます。「検出結果で入力」を押してください。</string>
+    <string name="text_fix_autofix">検出結果で入力</string>
     <string name="text_fix_detected_chinese">中国語パッケージ（chs/cn/官中 など）</string>
     <string name="text_fix_detected_japanese">日本語パッケージ（jp/ja/日文 など）</string>
     <string name="text_fix_detected_korean">韓国語パッケージ（kr/ko など）</string>

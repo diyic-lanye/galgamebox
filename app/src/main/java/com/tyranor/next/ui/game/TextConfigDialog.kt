@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +63,8 @@ internal fun TextConfigDialog(
     var language by remember(game.uri) { mutableStateOf(GameTextLanguage.UNKNOWN) }
     var winlatorLocale by remember(game.uri) { mutableStateOf<String?>(null) }
     var engineEncoding by remember(game.uri) { mutableStateOf<String?>(null) }
+    var globalWinlatorLocale by remember(game.uri) { mutableStateOf("") }
+    var autoWinlatorLocale by remember(game.uri) { mutableStateOf("") }
     val savedMessage = stringResource(R.string.text_fix_saved)
 
     LaunchedEffect(game.uri) {
@@ -74,16 +77,39 @@ internal fun TextConfigDialog(
                 spec.key != null -> PerGameSettingsStore.getStr(context, game.uri, spec.key)
                 else -> null
             }
-            Triple(
-                GameTextLocaleDetector.detect(context, game),
-                PerGameSettingsStore.getStr(context, game.uri, PerGameSettingsStore.F_WINLATOR_LC_ALL),
-                currentEngineEncoding,
+            TextDialogLoad(
+                language = GameTextLocaleDetector.detect(context, game),
+                winlatorLocale = PerGameSettingsStore.getStr(context, game.uri, PerGameSettingsStore.F_WINLATOR_LC_ALL),
+                engineEncoding = currentEngineEncoding,
+                globalWinlatorLocale = EngineSettingsStore.loadWinlator(context).lcAll,
+                autoWinlatorLocale = GameTextLocaleDetector.winlatorLocale(context, game, ""),
             )
         }
-        language = loaded.first
-        winlatorLocale = loaded.second
-        engineEncoding = loaded.third
+        language = loaded.language
+        winlatorLocale = loaded.winlatorLocale
+        engineEncoding = loaded.engineEncoding
+        globalWinlatorLocale = loaded.globalWinlatorLocale
+        autoWinlatorLocale = loaded.autoWinlatorLocale
         loading = false
+    }
+
+    val perGameLocale = winlatorLocale?.takeIf { it.isNotBlank() }
+    val effectiveLocale = perGameLocale
+        ?: globalWinlatorLocale.takeIf { it.isNotBlank() }
+        ?: autoWinlatorLocale
+    val localeSource = when {
+        perGameLocale != null -> R.string.text_fix_source_game
+        globalWinlatorLocale.isNotBlank() -> R.string.text_fix_source_global
+        else -> R.string.text_fix_source_auto
+    }
+    val effectiveLocaleLabel = localeLabelRes(effectiveLocale)?.let { stringResource(it) }
+        ?: effectiveLocale.ifBlank { stringResource(R.string.text_fix_locale_unset) }
+    val codePageLabel = windowsCodePage(effectiveLocale) ?: stringResource(R.string.text_fix_codepage_unknown)
+    val conflict = when (language) {
+        GameTextLanguage.CHINESE -> effectiveLocale.startsWith("ja") || effectiveLocale.startsWith("en")
+        GameTextLanguage.JAPANESE -> effectiveLocale.startsWith("zh") || effectiveLocale.startsWith("en")
+        GameTextLanguage.KOREAN -> !effectiveLocale.startsWith("ko")
+        GameTextLanguage.UNKNOWN -> false
     }
 
     val detectedLabel = stringResource(
@@ -122,6 +148,47 @@ internal fun TextConfigDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Text(
+                        stringResource(
+                            R.string.text_fix_route,
+                            game.engine.displayName,
+                            game.launchFile?.takeIf { it.isNotBlank() }
+                                ?: stringResource(R.string.text_fix_route_auto_file),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        stringResource(
+                            R.string.text_fix_effective_locale,
+                            effectiveLocaleLabel,
+                            stringResource(localeSource),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        stringResource(R.string.text_fix_codepage, codePageLabel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (conflict) {
+                        Text(
+                            stringResource(R.string.text_fix_conflict, detectedLabel, effectiveLocaleLabel),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            winlatorLocale = autoWinlatorLocale.takeIf { it.isNotBlank() }
+                            engineEncoding = recommendedEncoding(spec, language)
+                        },
+                        modifier = Modifier.padding(top = 2.dp),
+                    ) {
+                        Text(stringResource(R.string.text_fix_autofix))
+                    }
                     Text(
                         stringResource(R.string.text_fix_winlator_locale),
                         style = MaterialTheme.typography.titleSmall,
@@ -204,6 +271,14 @@ internal fun TextConfigDialog(
         ),
     )
 }
+
+private data class TextDialogLoad(
+    val language: GameTextLanguage,
+    val winlatorLocale: String?,
+    val engineEncoding: String?,
+    val globalWinlatorLocale: String,
+    val autoWinlatorLocale: String,
+)
 
 private data class TextEncodingOption(val value: String?, @StringRes val labelRes: Int)
 
@@ -312,4 +387,56 @@ private fun engineEncodingSpec(engine: EngineType): EngineEncodingSpec? = when (
         ),
     )
     else -> null
+}
+
+private fun localeLabelRes(locale: String): Int? = when {
+    locale.startsWith("zh_CN") -> R.string.text_fix_zh
+    locale.startsWith("ja_JP") -> R.string.text_fix_ja
+    locale.startsWith("ko_KR") -> R.string.text_fix_ko
+    locale.startsWith("en_US") -> R.string.text_fix_en
+    else -> null
+}
+
+private fun windowsCodePage(locale: String): String? = when {
+    locale.startsWith("zh_CN") -> "936"
+    locale.startsWith("zh_TW") -> "950"
+    locale.startsWith("ja_JP") -> "932"
+    locale.startsWith("ko_KR") -> "949"
+    locale.startsWith("en_US") -> "1252"
+    else -> null
+}
+
+/** Fill the current engine's selector with the encoding implied by the detected package. */
+private fun recommendedEncoding(spec: EngineEncodingSpec?, language: GameTextLanguage): String? {
+    if (spec == null) return null
+    return when (language) {
+        GameTextLanguage.CHINESE -> when {
+            spec.ons -> "gbk"
+            spec.key == PerGameSettingsStore.F_FB_NLS -> "gbk"
+            spec.key == PerGameSettingsStore.F_FVP_NLS -> "gbk"
+            spec.key == PerGameSettingsStore.F_SENA_NLS -> "gbk"
+            spec.key == PerGameSettingsStore.F_ETHORNELL_NLS -> "gbk"
+            spec.key == PerGameSettingsStore.F_XSYS4_ENCODING -> "gbk"
+            spec.key == PerGameSettingsStore.F_EASYRPG_ENCODING -> "936"
+            spec.key == PerGameSettingsStore.F_SIGLUS_LANGUAGE -> "ZH"
+            else -> null
+        }
+        GameTextLanguage.JAPANESE -> when {
+            spec.ons -> "sjis"
+            spec.key == PerGameSettingsStore.F_FB_NLS -> "sjis"
+            spec.key == PerGameSettingsStore.F_FVP_NLS -> "sjis"
+            spec.key == PerGameSettingsStore.F_SENA_NLS -> "sjis"
+            spec.key == PerGameSettingsStore.F_ETHORNELL_NLS -> "sjis"
+            spec.key == PerGameSettingsStore.F_XSYS4_ENCODING -> "sjis"
+            spec.key == PerGameSettingsStore.F_EASYRPG_ENCODING -> "932"
+            spec.key == PerGameSettingsStore.F_SIGLUS_LANGUAGE -> "JP"
+            else -> null
+        }
+        GameTextLanguage.KOREAN -> when {
+            spec.key == PerGameSettingsStore.F_FB_NLS -> "korean"
+            spec.key == PerGameSettingsStore.F_EASYRPG_ENCODING -> "949"
+            else -> null
+        }
+        GameTextLanguage.UNKNOWN -> null
+    }
 }

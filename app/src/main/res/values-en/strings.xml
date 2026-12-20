@@ -2176,6 +2176,17 @@
     <string name="text_fix_title">Fix garbled text</string>
     <string name="text_fix_summary">Manually adjust Winlator locale / per-engine text encoding</string>
     <string name="text_fix_detected">Auto-detected: %1$s</string>
+    <string name="text_fix_route">Engine route: %1$s / %2$s</string>
+    <string name="text_fix_route_auto_file">automatic launch file</string>
+    <string name="text_fix_effective_locale">Effective Winlator locale: %1$s (source: %2$s)</string>
+    <string name="text_fix_source_game">per-game override</string>
+    <string name="text_fix_source_global">global setting</string>
+    <string name="text_fix_source_auto">auto-detect</string>
+    <string name="text_fix_locale_unset">Not set (use the Winlator container default)</string>
+    <string name="text_fix_codepage">Expected Windows code page: %1$s (derived from the locale by Winlator/Proton)</string>
+    <string name="text_fix_codepage_unknown">unknown</string>
+    <string name="text_fix_conflict">Detected as \"%1$s\" but currently launching as \"%2$s\"; the wrong code page will be used. Tap \"Fill from detection\".</string>
+    <string name="text_fix_autofix">Fill from detection</string>
     <string name="text_fix_detected_chinese">Chinese package (chs/cn/官中 etc.)</string>
     <string name="text_fix_detected_japanese">Japanese package (jp/ja/日文 etc.)</string>
     <string name="text_fix_detected_korean">Korean package (kr/ko etc.)</string>
