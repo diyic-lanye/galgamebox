@@ -1723,7 +1723,8 @@ internal fun GameActions(
         }
         if ((game.engine == EngineType.RUNTIME_MODULE && runtimeModule?.enabled == true &&
                 (runtimeModule.settings?.items?.isNotEmpty() == true || runtimeModule.fileImports.isNotEmpty())) ||
-            (game.engine != EngineType.RUNTIME_MODULE && game.engine != EngineType.UNKNOWN)
+            (game.engine != EngineType.RUNTIME_MODULE && game.engine != EngineType.DROIDDECK &&
+                game.engine != EngineType.UNKNOWN)
         ) {
             add(
                 GameActionItem(
@@ -2739,6 +2740,7 @@ private fun ManualEngineSwitchDialog(
         stringResource(R.string.game_engine_switch_group_pc),
         stringResource(R.string.game_engine_switch_group_builtin),
         stringResource(R.string.game_engine_switch_group_external),
+        stringResource(R.string.game_engine_switch_group_compat),
     )
     val note = stringResource(R.string.game_engine_switch_note)
 
@@ -3598,6 +3600,7 @@ internal class BoundedKeyedLoader<K : Any>(parallelism: Int) {
 }
 
 internal fun EngineType.coverColor(): Color = when (this) {
+    EngineType.DROIDDECK -> Color(0xFF7B6CF6)
     EngineType.KIRIKIRI -> Color(0xFF3B5998)
     EngineType.KIRIKIRI_WINLATOR -> Color(0xFF3B5998)
     EngineType.UNITY -> Color(0xFF2F6FED)

@@ -30,6 +30,8 @@ object ManualEngineOverride {
             EngineType.RENPY, EngineType.RUFFLE, EngineType.IMPACTO, EngineType.EASYRPG, EngineType.SHIINARIO,
             EngineType.AGE, EngineType.MINORI, EngineType.GODOT3, EngineType.GODOT4,
         ),
+        // 外部兼容环境：不是游戏引擎，但用户可在「切换引擎」里选择它作为手动启动路线
+        listOf(EngineType.DROIDDECK),
     )
 
     /** 当前覆盖；null = 自动（按扫描识别启动）。 */

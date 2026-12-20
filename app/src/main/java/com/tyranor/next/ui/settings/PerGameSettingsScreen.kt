@@ -1272,6 +1272,8 @@ private fun PerGameSettingsView(
                     }
                 }
                 when (game.engine) {
+                    // DroidDeck 是外部兼容层，没有单游戏引擎设置卡（入口在「切换引擎」与操作面板）。
+                    EngineType.DROIDDECK -> Unit
 	                    EngineType.KIRIKIRI -> {
                         item(key = if (motionEnhanced) "krMain" else null) {
                             // 读点下沉到真正用到它的这一个列表项：镜像判定 / 就绪 / 失败三个

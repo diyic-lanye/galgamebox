@@ -351,6 +351,7 @@ class GameSaveManager(private val context: Context) {
             EngineType.AGE,
             EngineType.MINORI,
             EngineType.PSP, EngineType.NINTENDO_SWITCH, EngineType.CATSYSTEM2, EngineType.KIRIKIRI_WINLATOR, EngineType.UNITY, EngineType.PC,
+            EngineType.DROIDDECK,
             // ANDROID_APP 在函数开头已提前返回（无文件存档接口），此分支仅为 when 完备性
             EngineType.ANDROID_APP ->
                 SaveLocation(null, R.string.save_location_engine_no_file_interface, false)

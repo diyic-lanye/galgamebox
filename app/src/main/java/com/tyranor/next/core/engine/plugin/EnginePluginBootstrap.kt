@@ -119,6 +119,7 @@ object EnginePluginBootstrap {
             EngineType.PSP,
             EngineType.NINTENDO_SWITCH,
             EngineType.RUNTIME_MODULE,
+            EngineType.DROIDDECK,
             EngineType.UNKNOWN -> return null
         }
         val app = context.applicationContext

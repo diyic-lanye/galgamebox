@@ -251,5 +251,11 @@ private fun LaunchResult.Failure.toUserMessage(context: Context): String {
 
         is LaunchResult.Failure.StartFailed ->
             detail ?: localized.getString(R.string.launch_failed)
+
+        LaunchResult.Failure.DroidDeckNotInstalled ->
+            localized.getString(R.string.droiddeck_not_installed)
+
+        LaunchResult.Failure.DroidDeckStartFailed ->
+            localized.getString(R.string.droiddeck_launch_failed)
     }
 }

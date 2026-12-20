@@ -207,6 +207,17 @@ object EngineLauncher {
         game: ScanGame,
         patchChoice: ArtemisPatchChoice? = null,
     ): LaunchResult {
+        // DroidDeck 是不接管存档的外部兼容层，直接拉起，不进入存档同步/引擎会话流程。
+        if (game.engine == EngineType.DROIDDECK) {
+            return when (DroidDeckLauncher.launch(context, game)) {
+                is DroidDeckLauncher.Outcome.Started -> {
+                    GameLibraryFacade.recordRecentGame(context, game)
+                    LaunchResult.Success
+                }
+                DroidDeckLauncher.Outcome.NotInstalled -> LaunchResult.Failure.DroidDeckNotInstalled
+                is DroidDeckLauncher.Outcome.Failed -> LaunchResult.Failure.DroidDeckStartFailed
+            }
+        }
         val entry = RuntimeModuleBindings.builtInSystemNnn(game)
         return withLaunchDiagnostics(entry.engine) {
             // Runtime save admission and dispatch must consume one discovered module identity.
@@ -1400,6 +1411,8 @@ object EngineLauncher {
         settings: ResolvedEngineSettings,
     ): Intent {
         val intent = when (engine) {
+            // DroidDeck 是外部兼容层，由 launch() 顶部直接拉起，不进入内置宿主的 Intent 构建。
+            EngineType.DROIDDECK -> error("DroidDeck is launched outside buildIntent")
             EngineType.KIRIKIRI ->
                 buildKirikiriIntent(context, path, game, krSafMirror, settings)
 

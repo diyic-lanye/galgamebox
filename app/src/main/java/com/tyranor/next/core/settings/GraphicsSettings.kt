@@ -67,6 +67,7 @@ fun EngineType.graphicsFamily(): GraphicsFamily? = when (this) {
     EngineType.AGE,
     EngineType.MINORI,
     EngineType.PC,
+    EngineType.DROIDDECK,
     EngineType.ANDROID_APP,
     EngineType.PSP,
     EngineType.NINTENDO_SWITCH,

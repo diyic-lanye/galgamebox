@@ -2152,6 +2152,7 @@
     <string name="game_engine_switch_group_pc">Windows / Winlator</string>
     <string name="game_engine_switch_group_builtin">内置引擎</string>
     <string name="game_engine_switch_group_external">外置引擎宿主</string>
+    <string name="game_engine_switch_group_compat">兼容环境</string>
     <string name="game_engine_switch_note">只改变启动方式，不改动游戏文件；无法运行时可改回「自动」。选择与扫描识别相同的引擎等同自动。</string>
     <string name="droiddeck_launch">用 DroidDeck 启动</string>
     <string name="droiddeck_launch_summary">SteamOS/Proton 兼容路线（需已安装 DroidDeck）</string>

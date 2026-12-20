@@ -142,5 +142,11 @@ sealed interface LaunchResult {
 
         /** startActivity 抛出异常（[detail] 可为空）。 */
         data class StartFailed(val detail: String?) : Failure
+
+        /** 手动引擎类型选择了 DroidDeck，但设备未安装它。 */
+        data object DroidDeckNotInstalled : Failure
+
+        /** DroidDeck 已安装但无法拉起。 */
+        data object DroidDeckStartFailed : Failure
     }
 }

@@ -126,6 +126,8 @@ internal fun LaunchResult.Failure.diagnosticCode(): String = when (this) {
     LaunchResult.Failure.EngineUnknown -> "ENGINE_UNKNOWN"
     LaunchResult.Failure.YurisExeMissing -> "YURIS_ENTRY_MISSING"
     LaunchResult.Failure.AndroidAppMissing -> "ANDROID_APP_MISSING"
+    LaunchResult.Failure.DroidDeckNotInstalled -> "DROIDDECK_MISSING"
+    LaunchResult.Failure.DroidDeckStartFailed -> "DROIDDECK_START_FAILED"
     is LaunchResult.Failure.StartFailed -> "HANDOFF_FAILED"
 }
 

@@ -2152,6 +2152,7 @@
     <string name="game_engine_switch_group_pc">Windows / Winlator</string>
     <string name="game_engine_switch_group_builtin">内蔵エンジン</string>
     <string name="game_engine_switch_group_external">外部エンジンホスト</string>
+    <string name="game_engine_switch_group_compat">互換環境</string>
     <string name="game_engine_switch_note">起動方法のみを変更し、ゲームファイルは変更しません。起動できない場合は「自動」に戻してください。検出結果と同じエンジンを選んだ場合は自動と同じ扱いになります。</string>
     <string name="droiddeck_launch">DroidDeck で起動</string>
     <string name="droiddeck_launch_summary">SteamOS/Proton 互換ルート（DroidDeck のインストールが必要）</string>
