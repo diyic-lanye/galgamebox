@@ -3,29 +3,37 @@ package com.tyranor.next.core.game.launch
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Environment
 import com.tyranor.next.core.engine.EngineType
 import com.tyranor.next.core.game.model.GamePathUtils
 import com.tyranor.next.core.game.model.ScanGame
 import java.io.File
 import java.util.Locale
+import java.util.zip.CRC32
 
 /**
  * DroidDeck（SteamOS/Proton 兼容层）的可选手动路由：启动时把游戏交给 DroidDeck。
  *
- * 公开的启动协议只有 Steam 游戏：`FrontEndActivity` 的 `LAUNCH_GAME` 接收 `app_id`（Steam AppID）
- * 与 `game_source=STEAM`。因此能识别到 Steam AppID（根目录 `steam_appid.txt`、`steam_settings/`、
- * `steam_emu.ini`）时直接启动对应游戏；否则只能打开 DroidDeck 主界面，由用户在其库中启动。
- * 不读写游戏目录、不接触 DroidDeck 数据；DroidDeck 的存档与运行状态由它自己管理。
+ * 支持三种直达：
+ * 1. 用户通过「关联 DroidDeck 游戏」绑定过的 gameId；
+ * 2. Steam 游戏的 `LAUNCH_GAME`（`app_id` + `game_source=STEAM`）；
+ * 3. 非 Steam 已添加游戏按 DroidDeck 约定自动推导的 `droiddeck://game/<gameId>`。
+ * 都不可用时打开 DroidDeck 主界面。不读写游戏目录、不接触 DroidDeck 数据；
+ * DroidDeck 的存档与运行状态由它自己管理。
  */
 object DroidDeckLauncher {
 
     const val PACKAGE = "com.droiddeck.launcher"
+    const val DOWNLOAD_URL = "https://github.com/Droid-Deck/DroidDeck/releases/latest"
     private const val FRONT_END_ACTIVITY = "com.droiddeck.launcher.FrontEndActivity"
     private const val ACTION_LAUNCH_GAME = "com.droiddeck.launcher.LAUNCH_GAME"
     private const val EXTRA_APP_ID = "app_id"
     private const val EXTRA_GAME_SOURCE = "game_source"
     private const val GAME_SOURCE_STEAM = "STEAM"
+    private const val BINDINGS_PREFS = "droiddeck_bindings"
 
     /** 安装状态；Android 11+ 需要应用清单里声明对应 `<queries><package>`。 */
     fun isInstalled(context: Context): Boolean = try {
@@ -38,6 +46,7 @@ object DroidDeckLauncher {
 
     /** 可交给 DroidDeck/SteamOS 的 Windows 游戏引擎家族；安卓应用/主机模拟器不提供该入口。 */
     fun supports(engine: EngineType): Boolean = when (engine) {
+        EngineType.DROIDDECK,
         EngineType.PC,
         EngineType.KIRIKIRI,
         EngineType.KIRIKIRI_WINLATOR,
@@ -56,29 +65,38 @@ object DroidDeckLauncher {
     }
 
     sealed interface Outcome {
-        /** DroidDeck 已被拉起；[appId] 非空表示按 Steam AppID 直接启动，否则只是打开了 DroidDeck。 */
-        data class Started(val appId: Int?) : Outcome
+        /** DroidDeck 已被拉起；[appId] 非空表示按 Steam AppID 直接启动，[boundGameId] 非空表示按已关联游戏直达，否则只是打开了 DroidDeck。 */
+        data class Started(val appId: Int?, val boundGameId: String? = null) : Outcome {
+            val direct: Boolean get() = appId != null || boundGameId != null
+        }
         data object NotInstalled : Outcome
         data class Failed(val cause: Throwable? = null) : Outcome
     }
 
-    /** 启动 DroidDeck；优先按可识别的 Steam AppID 直达，否则打开 DroidDeck 主界面。 */
+    /** 启动 DroidDeck；优先按已关联游戏直达，其次按 Steam AppID，否则打开主界面。 */
     fun launch(context: Context, game: ScanGame): Outcome {
         if (!isInstalled(context)) return Outcome.NotInstalled
-        val appId = detectSteamAppId(context, game)
-        val intent = if (appId != null) {
-            Intent(ACTION_LAUNCH_GAME)
+        val bound = boundGameId(context, game.uri)
+        val appId = if (bound == null) detectSteamAppId(context, game) else null
+        val addedGameId = if (bound == null && appId == null) detectAddedGameId(context, game) else null
+        val directId = bound ?: addedGameId
+        val intent = when {
+            directId != null -> {
+                Intent(Intent.ACTION_VIEW, Uri.parse("droiddeck://game/$directId"))
+                    .setClassName(PACKAGE, FRONT_END_ACTIVITY)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            appId != null -> Intent(ACTION_LAUNCH_GAME)
                 .setClassName(PACKAGE, FRONT_END_ACTIVITY)
                 .putExtra(EXTRA_APP_ID, appId)
                 .putExtra(EXTRA_GAME_SOURCE, GAME_SOURCE_STEAM)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        } else {
-            (context.packageManager.getLaunchIntentForPackage(PACKAGE) ?: return Outcome.Failed())
+            else -> (context.packageManager.getLaunchIntentForPackage(PACKAGE) ?: return Outcome.Failed())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return try {
             context.startActivity(intent)
-            Outcome.Started(appId)
+            Outcome.Started(appId, directId)
         } catch (failure: ActivityNotFoundException) {
             Outcome.Failed(failure)
         } catch (failure: SecurityException) {
@@ -86,6 +104,80 @@ object DroidDeckLauncher {
         } catch (failure: RuntimeException) {
             Outcome.Failed(failure)
         }
+    }
+
+    /**
+     * 非 Steam 游戏的自动直达：DroidDeck 会把已添加游戏的文件路径和显示名做 CRC32，
+     * 作为 64 位 gameId（`((crc|0x80000000) << 32) | 0x02000000`）。
+     * 这里按 DroidDeck 的默认映射（/sdcard → /root/Storage）和文件夹名尝试一次；
+     * 若用户在 DroidDeck 改过名或用了自定义目录，仍可用“关联 DroidDeck 游戏”精确绑定。
+     */
+    internal fun detectAddedGameId(context: Context, game: ScanGame): String? {
+        val dir = launchGameDir(context, game) ?: return null
+        val exeName = game.launchFile?.trim()?.takeIf { it.isNotEmpty() }
+            ?: WinlatorFallbackPolicy.resolveExeName(game, dir.path)
+            ?: return null
+        val exe = File(dir, exeName).takeIf { it.isFile } ?: return null
+        val guestExe = guestPath(exe) ?: return null
+        return computeAddedGameId(guestExe, dir.name)
+    }
+
+    internal fun computeAddedGameId(guestExe: String, autoName: String): String {
+        val crc = CRC32().apply { update(("\"$guestExe\"" + autoName).toByteArray()) }.value
+        val appId = crc or 0x80000000L
+        val gameId = (appId shl 32) or 0x02000000L
+        return java.lang.Long.toUnsignedString(gameId)
+    }
+
+    private fun guestPath(file: File): String? {
+        val path = file.absolutePath
+        for (prefix in listOf(Environment.getExternalStorageDirectory().absolutePath, "/sdcard")) {
+            if (path == prefix) return "/root/Storage"
+            if (path.startsWith("$prefix/")) return "/root/Storage/" + path.removePrefix("$prefix/")
+        }
+        return null
+    }
+
+    /** DroidDeck 的“创建快捷方式”选择器；选择结果包含游戏 ID，可一次性关联到 Tyranor 游戏。 */    fun createBindingIntent(): Intent = Intent(Intent.ACTION_CREATE_SHORTCUT)
+        .setClassName(PACKAGE, FRONT_END_ACTIVITY)
+
+    /** 从 DroidDeck 的快捷方式结果里解析 `droiddeck://game/<id>`。 */
+    @Suppress("DEPRECATION")
+    fun extractBoundGameId(result: Intent?): String? {
+        if (result == null) return null
+        val shortcutIntent = result.getParcelableExtra<Intent>(Intent.EXTRA_SHORTCUT_INTENT)
+        val pinRequest = result.getParcelableExtra<LauncherApps.PinItemRequest>(LauncherApps.EXTRA_PIN_ITEM_REQUEST)
+        val shortcutInfo = pinRequest?.shortcutInfo
+        val shortcutId = shortcutInfo?.id?.takeIf { it.startsWith("game:") }?.removePrefix("game:")
+        if (shortcutId != null && Regex("""[1-9][0-9]{0,19}""").matches(shortcutId)) return shortcutId
+        val raw = shortcutInfo?.intent?.data?.toString()
+            ?: shortcutIntent?.data?.toString()
+            ?: result.data?.toString()
+            ?: return null
+        return Regex("""droiddeck://game/([1-9][0-9]{0,19})""").matchEntire(raw)?.groupValues?.get(1)
+    }
+
+    /** 关联结果只存在 Tyranor 自己的 SharedPreferences，不修改 DroidDeck 或游戏文件。 */
+    fun boundGameId(context: Context, gameUri: String): String? =
+        context.getSharedPreferences(BINDINGS_PREFS, Context.MODE_PRIVATE)
+            .getString(gameUri, null)
+            ?.takeIf { Regex("""[1-9][0-9]{0,19}""").matches(it) }
+
+    fun saveBoundGameId(context: Context, gameUri: String, gameId: String) {
+        if (!Regex("""[1-9][0-9]{0,19}""").matches(gameId)) return
+        context.getSharedPreferences(BINDINGS_PREFS, Context.MODE_PRIVATE)
+            .edit().putString(gameUri, gameId).apply()
+    }
+
+    fun openDownloadPage(context: Context): Boolean = try {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOAD_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: RuntimeException) {
+        false
     }
 
     /**

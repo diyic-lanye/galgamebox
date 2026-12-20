@@ -2,6 +2,9 @@ package com.tyranor.next.ui.common
 
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +24,9 @@ import com.tyranor.next.R
 import com.tyranor.next.core.engine.external.EmulatorTarget
 import com.tyranor.next.core.engine.external.ExternalEmulatorLauncher
 import com.tyranor.next.core.engine.external.ExternalEngineLauncher
+import com.tyranor.next.core.game.launch.DroidDeckLauncher
 import com.tyranor.next.core.game.launch.LaunchResult
+import com.tyranor.next.core.game.model.ScanGame
 import com.tyranor.next.ui.common.notice.AppNotice
 
 /**
@@ -35,6 +40,8 @@ data class LaunchErrorState(
     val message: String,
     val installTarget: EmulatorTarget? = null,
     val installUrl: String? = null,
+    val droidDeckHint: String? = null,
+    val droidDeckDownloadUrl: String? = null,
 )
 
 /** 启动结果 → 展示态；成功返回 null。 */
@@ -57,6 +64,18 @@ fun LaunchResult.toErrorState(context: Context): LaunchErrorState? {
     return LaunchErrorState(message, installTarget, moduleInstallUrl)
 }
 
+/** 启动失败弹窗里的 DroidDeck 兜底提示；只在 Windows 系游戏上出现，不改变原错误。 */
+fun LaunchErrorState.withDroidDeckHint(context: Context, game: ScanGame): LaunchErrorState {
+    if (!DroidDeckLauncher.supports(game.engine)) return this
+    val installed = DroidDeckLauncher.isInstalled(context)
+    return copy(
+        droidDeckHint = context.getString(
+            if (installed) R.string.droiddeck_failure_hint else R.string.droiddeck_failure_hint_missing,
+        ),
+        droidDeckDownloadUrl = if (installed) null else DroidDeckLauncher.DOWNLOAD_URL,
+    )
+}
+
 /** 标题摇一下前的等待：让弹窗与标题入场基本落稳后再摇（这是编排时序，不是动画时长）。 */
 private const val LAUNCH_ERROR_SHAKE_DELAY_MILLIS = 260L
 
@@ -65,6 +84,7 @@ private const val LAUNCH_ERROR_SHAKE_DELAY_MILLIS = 260L
 fun LaunchErrorDialog(state: LaunchErrorState, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val openDownloadFailedMessage = stringResource(R.string.engine_open_download_failed)
+    val droidDeckDownloadFailedMessage = stringResource(R.string.droiddeck_open_download_failed)
     val installUrl = state.installUrl ?: state.installTarget?.installUrl
     // 「启动失败」标题在弹窗落稳时轻轻摇一下（操作被拒绝的即时反馈）；弹窗未关又换了一条失败信息时再摇一次。
     // shakeOnTrigger 第一次组合不抖、「普通」档不加节点
@@ -84,8 +104,18 @@ fun LaunchErrorDialog(state: LaunchErrorState, onDismiss: () -> Unit) {
         },
         // 失败信息变化（弹窗未关时再次失败）：模糊替换，不瞬间跳字
         text = {
-            BlurCrossfade(targetState = state.message, label = "launchErrorMessage") { message ->
-                Text(message, style = MaterialTheme.typography.bodyMedium)
+            Column {
+                BlurCrossfade(targetState = state.message, label = "launchErrorMessage") { message ->
+                    Text(message, style = MaterialTheme.typography.bodyMedium)
+                }
+                state.droidDeckHint?.let { hint ->
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        hint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         actions = if (installUrl != null) {
@@ -94,6 +124,16 @@ fun LaunchErrorDialog(state: LaunchErrorState, onDismiss: () -> Unit) {
                     onDismiss()
                     if (!ExternalEngineLauncher.openInstallPage(context, installUrl)) {
                         AppNotice.makeText(context, openDownloadFailedMessage, Toast.LENGTH_SHORT, AppNotice.Kind.Failure).show()
+                    }
+                },
+                DialogActionButton(stringResource(R.string.common_cancel), DialogActionRole.Cancel, onClick = onDismiss),
+            )
+        } else if (state.droidDeckDownloadUrl != null) {
+            listOf(
+                DialogActionButton(stringResource(R.string.droiddeck_download), DialogActionRole.Primary) {
+                    onDismiss()
+                    if (!DroidDeckLauncher.openDownloadPage(context)) {
+                        AppNotice.makeText(context, droidDeckDownloadFailedMessage, Toast.LENGTH_SHORT, AppNotice.Kind.Failure).show()
                     }
                 },
                 DialogActionButton(stringResource(R.string.common_cancel), DialogActionRole.Cancel, onClick = onDismiss),

@@ -2,7 +2,9 @@
 
 ## 未发布
 
-- 新增 DroidDeck（SteamOS/Proton）手动兜底：检测已安装的 `com.droiddeck.launcher` 后，游戏操作面板提供「用 DroidDeck 启动」；游戏目录可识别 Steam AppID（`steam_appid.txt` / `steam_settings/` / `steam_emu.ini`）时用其 `LAUNCH_GAME` 协议按 `app_id` + `game_source=STEAM` 直接启动，否则只打开 DroidDeck 主界面由用户在库中选择。DroidDeck 为独立可选 APK（GPLv3），不并入环境包、不参与自动兜底；不读写游戏文件和 DroidDeck 存档。并可在「切换引擎」的「兼容环境」组把单个游戏的引擎手动指定为 DroidDeck，随后点「启动游戏」即交给 DroidDeck。
+- 新增 DroidDeck（SteamOS/Proton）手动兜底：检测已安装的 `com.droiddeck.launcher` 后，游戏操作面板提供「用 DroidDeck 启动」；游戏目录可识别 Steam AppID（`steam_appid.txt` / `steam_settings/` / `steam_emu.ini`）时用其 `LAUNCH_GAME` 协议按 `app_id` + `game_source=STEAM` 直接启动，否则只打开 DroidDeck 主界面由用户在库中选择。DroidDeck 为独立可选软件（GPLv3），不再随交付包分发；主程序提供官方下载入口，启动失败弹窗也会提示并给出下载按钮。并可在「切换引擎」的「兼容环境」组把单个游戏的引擎手动指定为 DroidDeck，随后点「启动游戏」即交给 DroidDeck。
+- DroidDeck 非 Steam 游戏直达：按 DroidDeck 的默认路径映射、文件夹名和 CRC32 规则自动推导已添加游戏的 gameId；匹配不到时可在操作面板「关联 DroidDeck 游戏」一次性选择，结果存入 Tyranor 自己的偏好设置，后续启动不再需要进入 DroidDeck 库操作。
+- 启动失败自动 Winlator 兜底：普通引擎启动失败且 Winlator 已安装时，自动再按 Winlator 启动一次；权限/存储/存档准备/目录解析等前置失败以及 DroidDeck 未安装不触发。自动兜底失败后仍显示原错误并附 DroidDeck 兜底提示。
 - 新增单游戏「切换引擎」：游戏操作抽屉与「翻开的书」可把某个游戏手动指定为另一引擎启动或改回自动（弹窗按 Windows / Winlator、内置引擎、外置引擎宿主分组单选，选中与扫描识别相同的引擎等同自动）。覆盖随单游戏设置保存，重扫保留该条目（重扫一次批量读取覆盖行，不逐游戏查询）；只改变启动方式，不改动游戏目录。新增 `EngineScannerManualEngineTest`、`ManualEngineResolverTest`；实测《海市蜃楼之馆》Kirikiri ↔ Kirikiri (Winlator) 来回切换与改回自动，条目与覆盖均正确落库。
 - 环境包增加 AGE、EasyRPG、ShiinaRio、YU-RIS、Godot 3、Godot 4、RPG Maker、Ruffle 运行时；环境依赖检查同步列出 13 项；移除 Apeiria 独立入口及其依赖检查。
 - 使用说明改为在任意可访问文件夹添加游戏，不再要求固定 `/sdcard/galgame` 目录。

@@ -25,6 +25,7 @@ import com.tyranor.next.ui.common.motion.staggeredEntrance
 import com.tyranor.next.ui.common.NoRippleButton
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed as staggeredGridItemsIndexed
 import android.content.Context
+import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -211,6 +212,7 @@ import com.tyranor.next.ui.common.isWideScreen
 import com.tyranor.next.ui.common.LaunchErrorDialog
 import com.tyranor.next.ui.common.LaunchErrorState
 import com.tyranor.next.ui.common.toErrorState
+import com.tyranor.next.ui.common.withDroidDeckHint
 import com.tyranor.next.ui.cover.coverErrorMessage
 import com.tyranor.next.ui.cover.coverSourceTitle
 import com.tyranor.next.ui.main.MainLibraryUiState
@@ -1419,7 +1421,30 @@ internal fun GameActions(
     val droidDeckStartedApp = stringResource(R.string.droiddeck_launch_started_app)
     val droidDeckNotInstalled = stringResource(R.string.droiddeck_not_installed)
     val droidDeckLaunchFailed = stringResource(R.string.droiddeck_launch_failed)
+    val droidDeckDownloadTitle = stringResource(R.string.droiddeck_download)
+    val droidDeckDownloadSummary = stringResource(R.string.droiddeck_download_summary)
+    val droidDeckOpenDownloadFailed = stringResource(R.string.droiddeck_open_download_failed)
+    val droidDeckBindTitle = stringResource(R.string.droiddeck_bind)
+    val droidDeckBindSummary = stringResource(R.string.droiddeck_bind_summary)
+    val droidDeckBindSuccess = stringResource(R.string.droiddeck_bind_success)
+    val droidDeckBindFailed = stringResource(R.string.droiddeck_bind_failed)
+    val droidDeckBoundSummary = stringResource(R.string.droiddeck_launch_bound_summary)
     val droidDeckInstalled = remember(context) { DroidDeckLauncher.isInstalled(context) }
+    var droidDeckBound by remember(game.uri) {
+        mutableStateOf(DroidDeckLauncher.boundGameId(context, game.uri) != null)
+    }
+    val droidDeckBindLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val gameId = DroidDeckLauncher.extractBoundGameId(result.data)
+            if (gameId != null) {
+                DroidDeckLauncher.saveBoundGameId(context, game.uri, gameId)
+                droidDeckBound = true
+                AppNotice.makeText(context, droidDeckBindSuccess, Toast.LENGTH_SHORT, AppNotice.Kind.Info).show()
+            } else {
+                AppNotice.makeText(context, droidDeckBindFailed, Toast.LENGTH_SHORT, AppNotice.Kind.Failure).show()
+            }
+        }
+    }
     // 当前手动指定的引擎（null = 自动）；只用于条目摘要，切换弹窗自己再读一次
     var manualEngine by remember(game.uri) { mutableStateOf<EngineType?>(null) }
     // 切换后条目引擎会变、覆盖也会变：随 engine 与本地重读计数一起重读，摘要才能从「自动」换成「手动指定」
@@ -1445,7 +1470,7 @@ internal fun GameActions(
         // A late result must never reverse a dismissal or navigate out of another action.
         if (host.leaving) return@LaunchedEffect
         val result = completion.result ?: return@LaunchedEffect
-        launchError = result.toErrorState(context)
+        launchError = result.toErrorState(context)?.withDroidDeckHint(context, game)
         if (launchError == null) navigation.onGameLaunched()
     }
 
@@ -1461,7 +1486,7 @@ internal fun GameActions(
     fun startLaunch(patchChoice: EngineLauncher.ArtemisPatchChoice? = null) {
         scope.launch {
             try {
-                launchError = EngineLauncher.launch(context, game, patchChoice).toErrorState(context)
+                launchError = EngineLauncher.launch(context, game, patchChoice).toErrorState(context)?.withDroidDeckHint(context, game)
                 if (launchError == null) navigation.onGameLaunched()
             } finally {
                 launchPreparation.finish()
@@ -1688,38 +1713,67 @@ internal fun GameActions(
             )
         }
         // DroidDeck（SteamOS/Proton）可选兜底：独立安装，支持时直接把当前游戏交给它或打开其库。
-        if (droidDeckInstalled && DroidDeckLauncher.supports(game.engine)) {
-            add(
-                GameActionItem(
-                    key = "droiddeck_launch",
-                    title = droidDeckLaunchTitle,
-                    summary = droidDeckLaunchSummary,
-                    icon = R.drawable.ic_sheet_launch_file,
-                    iconTint = drawerPrimaryColor,
-                    onClick = {
-                        when (val outcome = DroidDeckLauncher.launch(context, game)) {
-                            is DroidDeckLauncher.Outcome.Started -> {
-                                if (outcome.appId != null) {
-                                    GameLibraryFacade.recordRecentGame(context, game)
+        if (DroidDeckLauncher.supports(game.engine)) {
+            if (droidDeckInstalled) {
+                add(
+                    GameActionItem(
+                        key = "droiddeck_launch",
+                        title = droidDeckLaunchTitle,
+                        summary = if (droidDeckBound) droidDeckBoundSummary else droidDeckLaunchSummary,
+                        icon = R.drawable.ic_sheet_launch_file,
+                        iconTint = drawerPrimaryColor,
+                        onClick = {
+                            when (val outcome = DroidDeckLauncher.launch(context, game)) {
+                                is DroidDeckLauncher.Outcome.Started -> {
+                                    if (outcome.direct) {
+                                        GameLibraryFacade.recordRecentGame(context, game)
+                                    }
+                                    AppNotice.makeText(
+                                        context,
+                                        if (outcome.direct) droidDeckStartedDirect else droidDeckStartedApp,
+                                        Toast.LENGTH_SHORT,
+                                        AppNotice.Kind.Info,
+                                    ).show()
+                                    navigation.close()
                                 }
-                                AppNotice.makeText(
-                                    context,
-                                    if (outcome.appId != null) droidDeckStartedDirect else droidDeckStartedApp,
-                                    Toast.LENGTH_SHORT,
-                                    AppNotice.Kind.Info,
+                                DroidDeckLauncher.Outcome.NotInstalled -> AppNotice.makeText(
+                                    context, droidDeckNotInstalled, Toast.LENGTH_SHORT, AppNotice.Kind.Failure,
                                 ).show()
-                                navigation.close()
+                                is DroidDeckLauncher.Outcome.Failed -> AppNotice.makeText(
+                                    context, droidDeckLaunchFailed, Toast.LENGTH_SHORT, AppNotice.Kind.Failure,
+                                ).show()
                             }
-                            DroidDeckLauncher.Outcome.NotInstalled -> AppNotice.makeText(
-                                context, droidDeckNotInstalled, Toast.LENGTH_SHORT, AppNotice.Kind.Failure,
-                            ).show()
-                            is DroidDeckLauncher.Outcome.Failed -> AppNotice.makeText(
-                                context, droidDeckLaunchFailed, Toast.LENGTH_SHORT, AppNotice.Kind.Failure,
-                            ).show()
-                        }
-                    },
-                ),
-            )
+                        },
+                    ),
+                )
+                if (!droidDeckBound) {
+                    add(
+                        GameActionItem(
+                            key = "droiddeck_bind",
+                            title = droidDeckBindTitle,
+                            summary = droidDeckBindSummary,
+                            icon = R.drawable.ic_sheet_launch_file,
+                            iconTint = drawerPrimaryColor,
+                            onClick = { droidDeckBindLauncher.launch(DroidDeckLauncher.createBindingIntent()) },
+                        ),
+                    )
+                }
+            } else {
+                add(
+                    GameActionItem(
+                        key = "droiddeck_download",
+                        title = droidDeckDownloadTitle,
+                        summary = droidDeckDownloadSummary,
+                        icon = R.drawable.ic_update_download,
+                        iconTint = drawerPrimaryColor,
+                        onClick = {
+                            if (!DroidDeckLauncher.openDownloadPage(context)) {
+                                AppNotice.makeText(context, droidDeckOpenDownloadFailed, Toast.LENGTH_SHORT, AppNotice.Kind.Failure).show()
+                            }
+                        },
+                    ),
+                )
+            }
         }
         if ((game.engine == EngineType.RUNTIME_MODULE && runtimeModule?.enabled == true &&
                 (runtimeModule.settings?.items?.isNotEmpty() == true || runtimeModule.fileImports.isNotEmpty())) ||

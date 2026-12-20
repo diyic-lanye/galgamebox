@@ -63,10 +63,22 @@ class DroidDeckLauncherTest {
     @Test
     fun droidDeckSupportsWindowsEnginesButNotAndroidOrEmulators() {
         assertTrue(DroidDeckLauncher.supports(EngineType.PC))
+        assertTrue(DroidDeckLauncher.supports(EngineType.DROIDDECK))
         assertTrue(DroidDeckLauncher.supports(EngineType.KIRIKIRI_WINLATOR))
         assertTrue(DroidDeckLauncher.supports(EngineType.ETHORNELL))
         assertFalse(DroidDeckLauncher.supports(EngineType.ANDROID_APP))
         assertFalse(DroidDeckLauncher.supports(EngineType.PSP))
         assertFalse(DroidDeckLauncher.supports(EngineType.RUNTIME_MODULE))
+    }
+
+    @Test
+    fun computesDroidDeckAddedGameIdFromFolderNameAndGuestExe() {
+        assertEquals(
+            "12622736040608661504",
+            DroidDeckLauncher.computeAddedGameId(
+                "/root/Storage/galgame/Fate stay night REMASTERED/fsn2-win64vc14-release.exe",
+                "Fate stay night REMASTERED",
+            ),
+        )
     }
 }

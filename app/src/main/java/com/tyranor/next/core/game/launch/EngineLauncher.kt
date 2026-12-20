@@ -132,6 +132,79 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object EngineLauncher {
     private const val TAG = "EngineLauncher"
+
+    /**
+     * 启动失败后的自动 Winlator 兜底：只排除 Android/主机模拟器、运行时模块和未知引擎。
+     * Winlator 上的 Windows 主程序由 [launchWindowsViaWinlator] 自行解析；解析不到时会返回
+     * 失败结果，不会改动游戏文件。
+     */
+    private val AUTO_WINLATOR_FALLBACK_ENGINES: Set<EngineType> = setOf(
+        EngineType.KIRIKIRI,
+        EngineType.KIRIKIRI_WINLATOR,
+        EngineType.ONS,
+        EngineType.ARTEMIS,
+        EngineType.TYRANO,
+        EngineType.RPGMAKER,
+        EngineType.RPG_MV,
+        EngineType.RPG_MZ,
+        EngineType.VN,
+        EngineType.WEB_OTHER,
+        EngineType.REALLIVE,
+        EngineType.AVG32,
+        EngineType.UK2,
+        EngineType.XSYS35,
+        EngineType.XSYS4,
+        EngineType.SIGLUS,
+        EngineType.FVP,
+        EngineType.ETHORNELL,
+        EngineType.CMVS,
+        EngineType.SOFTPAL,
+        EngineType.CATSYSTEM2,
+        EngineType.UNITY,
+        EngineType.PC,
+        EngineType.DROIDDECK,
+        EngineType.RENPY,
+        EngineType.RUFFLE,
+        EngineType.IMPACTO,
+        EngineType.EASYRPG,
+        EngineType.SHIINARIO,
+        EngineType.AGE,
+        EngineType.MINORI,
+        EngineType.YURIS,
+        EngineType.SYSTEMNNN,
+        EngineType.GODOT3,
+        EngineType.GODOT4,
+    )
+
+    /**
+     * 只对真正的“引擎启动失败”自动重试 Winlator；权限申请、存档准备、目录解析失败
+     * 以及 DroidDeck 未安装不触发，避免吞掉用户需要先处理的提示。
+     */
+    private fun shouldAutoFallbackToWinlator(
+        context: Context,
+        game: ScanGame,
+        result: LaunchResult,
+    ): Boolean {
+        if (result !is LaunchResult.Failure) return false
+        if (game.engine !in AUTO_WINLATOR_FALLBACK_ENGINES) return false
+        if (!WinlatorFallbackPolicy.isWinlatorInstalled(context)) return false
+        return when (result) {
+            LaunchResult.Failure.AllFilesAccessRequested,
+            LaunchResult.Failure.AllFilesAccessMissing,
+            LaunchResult.Failure.StorageAccessRequested,
+            LaunchResult.Failure.StorageAccessMissing,
+            LaunchResult.Failure.GameDirUnresolved,
+            LaunchResult.Failure.YurisExeMissing,
+            LaunchResult.Failure.AndroidAppMissing,
+            LaunchResult.Failure.EngineUnknown,
+            LaunchResult.Failure.DroidDeckNotInstalled,
+            is LaunchResult.Failure.SavePreparationFailed,
+            -> false
+            is LaunchResult.Failure.ExternalEmulatorFailed ->
+                result.result.target != ExternalEmulatorRegistry.winlatorFallbackTarget
+            else -> true
+        }
+    }
     private val HOST_REPLACED = DiagnosticCode("APP_HOST_REPLACED", DiagnosticSource.APP, "LAUNCH", "EXIT", DiagnosticSeverity.INFO)
     private const val KR_LEGACY_PATCH_MARKER = "// TYRANOR_NEXT_KRKR_LEGACY_PATCH_V1"
     private const val KR_FBF_STEAM_STUB_MARKER = "// TYRANOR_NEXT_FBF_STEAM_STUB_V1"
@@ -203,6 +276,25 @@ object EngineLauncher {
      *  全链路（SAF 查询/文件扫描/patch 与 Steam overlay 写盘/PFS 解包）均为重 IO，
      *  统一切到 IO 线程执行，避免大游戏目录/慢存储上阻塞调用方主线程导致 ANR。 */
     suspend fun launch(
+        context: Context,
+        game: ScanGame,
+        patchChoice: ArtemisPatchChoice? = null,
+    ): LaunchResult {
+        val direct = launchDirect(context, game, patchChoice)
+        if (shouldAutoFallbackToWinlator(context, game, direct)) {
+            val fallback = launchWindowsViaWinlator(
+                context = context,
+                game = game,
+                target = ExternalEmulatorRegistry.winlatorFallbackTarget,
+                onDispatched = {},
+            )
+            Log.i(TAG, "engine launch failed; automatic Winlator fallback enabled for ${game.engine.name} (${game.uri})")
+            return fallback
+        }
+        return direct
+    }
+
+    private suspend fun launchDirect(
         context: Context,
         game: ScanGame,
         patchChoice: ArtemisPatchChoice? = null,
