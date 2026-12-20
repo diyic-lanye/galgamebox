@@ -1425,9 +1425,12 @@ internal fun GameActions(
     val droidDeckDownloadSummary = stringResource(R.string.droiddeck_download_summary)
     val droidDeckOpenDownloadFailed = stringResource(R.string.droiddeck_open_download_failed)
     val droidDeckBindTitle = stringResource(R.string.droiddeck_bind)
+    val droidDeckRebindTitle = stringResource(R.string.droiddeck_bind_again)
     val droidDeckBindSummary = stringResource(R.string.droiddeck_bind_summary)
     val droidDeckBindSuccess = stringResource(R.string.droiddeck_bind_success)
     val droidDeckBindFailed = stringResource(R.string.droiddeck_bind_failed)
+    val droidDeckAutoBindIconDone = stringResource(R.string.droiddeck_auto_bind_icon_done)
+    val droidDeckAutoBindDone = stringResource(R.string.droiddeck_auto_bind_done)
     val droidDeckBoundSummary = stringResource(R.string.droiddeck_launch_bound_summary)
     val droidDeckInstalled = remember(context) { DroidDeckLauncher.isInstalled(context) }
     var droidDeckBound by remember(game.uri) {
@@ -1746,18 +1749,29 @@ internal fun GameActions(
                         },
                     ),
                 )
-                if (!droidDeckBound) {
-                    add(
-                        GameActionItem(
-                            key = "droiddeck_bind",
-                            title = droidDeckBindTitle,
-                            summary = droidDeckBindSummary,
-                            icon = R.drawable.ic_sheet_launch_file,
-                            iconTint = drawerPrimaryColor,
-                            onClick = { droidDeckBindLauncher.launch(DroidDeckLauncher.createBindingIntent()) },
-                        ),
-                    )
-                }
+                add(
+                    GameActionItem(
+                        key = "droiddeck_bind",
+                        title = if (droidDeckBound) droidDeckRebindTitle else droidDeckBindTitle,
+                        summary = droidDeckBindSummary,
+                        icon = R.drawable.ic_sheet_launch_file,
+                        iconTint = drawerPrimaryColor,
+                        onClick = {
+                            val automatic = DroidDeckLauncher.autoBind(context, game)
+                            if (automatic != null) {
+                                droidDeckBound = true
+                                AppNotice.makeText(
+                                    context,
+                                    if (automatic.iconInstalled) droidDeckAutoBindIconDone else droidDeckAutoBindDone,
+                                    Toast.LENGTH_SHORT,
+                                    AppNotice.Kind.Info,
+                                ).show()
+                            } else {
+                                droidDeckBindLauncher.launch(DroidDeckLauncher.createBindingIntent())
+                            }
+                        },
+                    ),
+                )
             } else {
                 add(
                     GameActionItem(

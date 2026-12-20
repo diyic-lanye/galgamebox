@@ -2165,9 +2165,12 @@
     <string name="droiddeck_download_summary">Optional SteamOS/Proton compatibility layer; download from official GitHub</string>
     <string name="droiddeck_open_download_failed">Could not open the DroidDeck download page</string>
     <string name="droiddeck_bind">Link DroidDeck game</string>
-    <string name="droiddeck_bind_summary">Choose the game once in DroidDeck; later launches go straight to it</string>
+    <string name="droiddeck_bind_again">Relink DroidDeck game</string>
+    <string name="droiddeck_bind_summary">Automatically match this game first; otherwise open DroidDeck picker</string>
     <string name="droiddeck_bind_success">Linked; “Launch with DroidDeck” will now open the game directly</string>
     <string name="droiddeck_bind_failed">Could not read the DroidDeck game ID</string>
+    <string name="droiddeck_auto_bind_icon_done">Matched DroidDeck game and wrote its launch icon</string>
+    <string name="droiddeck_auto_bind_done">Matched DroidDeck game; no cover found, DroidDeck will use its own icon</string>
     <string name="droiddeck_failure_hint">If launch fails, try DroidDeck (SteamOS/Proton); if it cannot be matched automatically, non-Steam games need a one-time link in the game actions.</string>
     <string name="droiddeck_failure_hint_missing">If launch fails, try DroidDeck (SteamOS/Proton); it is not installed, and can be downloaded from the game actions.</string>
     <string name="environment_open_pack">Open environment pack</string>

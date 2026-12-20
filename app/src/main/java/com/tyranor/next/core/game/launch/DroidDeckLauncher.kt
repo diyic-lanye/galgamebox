@@ -180,6 +180,50 @@ object DroidDeckLauncher {
         false
     }
 
+    data class AutoBindResult(val gameId: String, val iconInstalled: Boolean)
+
+    /**
+     * 自动关联当前游戏：按 DroidDeck 的默认路径/文件名推导 gameId，并尽量把 Tyranor 封面
+     * 写成游戏目录里的 `icon.png`（DroidDeck 的本地 added-game 图标约定，已存在图标时不覆盖）。
+     * 自动推导不到时返回 null，由 UI 回退到 DroidDeck 选择器。
+     */
+    fun autoBind(context: Context, game: ScanGame): AutoBindResult? {
+        val id = detectAddedGameId(context, game) ?: return null
+        saveBoundGameId(context, game.uri, id)
+        return AutoBindResult(id, installLocalIcon(context, game))
+    }
+
+    /** 只新增 `icon.png`，不动游戏/存档；已有 icon.png 或 icon.ico 时保持 DroidDeck 原图标。 */
+    private fun installLocalIcon(context: Context, game: ScanGame): Boolean {
+        val dir = launchGameDir(context, game) ?: return false
+        if (File(dir, "icon.png").isFile || File(dir, "icon.ico").isFile) return true
+        val cover = game.coverUri?.takeIf { it.isNotBlank() } ?: return false
+        return try {
+            val target = File(dir, "icon.png")
+            val temp = File(dir, ".droiddeck-icon.png.tmp")
+            val sourceUri = Uri.parse(cover)
+            val input = when (sourceUri.scheme) {
+                "content" -> context.contentResolver.openInputStream(sourceUri)
+                "file" -> sourceUri.path?.let(::File)?.takeIf { it.isFile }?.inputStream()
+                null -> File(cover).takeIf { it.isFile }?.inputStream()
+                else -> null
+            } ?: return false
+            input.use { inputStream ->
+                temp.outputStream().use { output -> inputStream.copyTo(output) }
+            }
+            if (target.exists()) {
+                temp.delete()
+                false
+            } else {
+                temp.renameTo(target).also { renamed -> if (!renamed) temp.delete() }
+            }
+        } catch (_: RuntimeException) {
+            false
+        } catch (_: java.io.IOException) {
+            false
+        }
+    }
+
     /**
      * 从游戏目录读取 Steam AppID（只读、有大小上限）：`steam_appid.txt`、`steam_settings/steam_appid.txt`、
      * `steam_emu.ini` 的 `AppId=`。读不到返回 null（此时只打开 DroidDeck）。

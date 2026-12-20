@@ -2165,9 +2165,12 @@
     <string name="droiddeck_download_summary">任意の SteamOS/Proton 互換レイヤー。公式 GitHub からダウンロード</string>
     <string name="droiddeck_open_download_failed">DroidDeck のダウンロードページを開けませんでした</string>
     <string name="droiddeck_bind">DroidDeck のゲームを関連付け</string>
-    <string name="droiddeck_bind_summary">初回のみ DroidDeck で選択。次回から直接起動します</string>
+    <string name="droiddeck_bind_again">DroidDeck のゲームを再関連付け</string>
+    <string name="droiddeck_bind_summary">まず自動一致を試し、できない場合に DroidDeck の選択画面を開きます</string>
     <string name="droiddeck_bind_success">関連付けました。「DroidDeck で起動」で直接ゲームが開きます</string>
     <string name="droiddeck_bind_failed">DroidDeck のゲーム ID を取得できませんでした</string>
+    <string name="droiddeck_auto_bind_icon_done">DroidDeck のゲームと自動一致し、起動アイコンを書き込みました</string>
+    <string name="droiddeck_auto_bind_done">DroidDeck のゲームと自動一致しました。カバーがないため DroidDeck 標準アイコンを使用します</string>
     <string name="droiddeck_failure_hint">起動できない場合は DroidDeck（SteamOS/Proton）を試せます。自動で一致しない非 Steam ゲームは操作パネルで一度関連付けてください。</string>
     <string name="droiddeck_failure_hint_missing">起動できない場合は DroidDeck（SteamOS/Proton）を試せます。未インストールですが操作パネルからダウンロードできます。</string>
     <string name="environment_open_pack">環境パックを開く</string>
