@@ -62,6 +62,13 @@ object WinlatorContract {
     const val OVERRIDE_BOX64_PRESET = "box64Preset"
     const val OVERRIDE_DXWRAPPER_CONFIG = "dxwrapperConfig"
 
+    /**
+     * Winlator 对小于容器画面且无边框的窗口做等比铺满绘制，但触摸事件仍按窗口在 X 画面中的
+     * 原始位置计算，铺满后点击会整体错位（实测 1920x1080 下点在可见按钮上却落到窗口另一处）。
+     * 本 App 启动外置游戏时显式关闭该铺满，保证触摸位置与画面一致。
+     */
+    const val OVERRIDE_FORCE_FULLSCREEN = "forceFullscreen"
+
     /** App-only presets; both map to the existing `wined3d` protocol identifier. */
     const val DXWRAPPER_WINED3D_GL = "wined3d_gl"
     const val DXWRAPPER_WINED3D_GDI = "wined3d_gdi"
@@ -80,6 +87,8 @@ object WinlatorContract {
         val box64Preset: String = "",
         val execArgs: String = "",
         val save: Boolean = false,
+        /** `null` 不下发（沿用接收端默认值）；`false` 关闭窗口铺满绘制。 */
+        val forceFullscreen: Boolean? = null,
     )
 
     /**
@@ -110,6 +119,7 @@ object WinlatorContract {
             overrides.put(OVERRIDE_BOX64_PRESET, it)
         }
         options.execArgs.trim().takeIf { it.isNotEmpty() }?.let { put(EXTRA_EXEC_ARGS, it) }
+        options.forceFullscreen?.let { overrides.put(OVERRIDE_FORCE_FULLSCREEN, if (it) "1" else "0") }
         if (overrides.length() > 0) put(EXTRA_OVERRIDES, overrides.toString())
         if (options.save) put(EXTRA_SAVE, true)
     }

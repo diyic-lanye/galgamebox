@@ -208,6 +208,7 @@ object EngineLauncher {
     private val HOST_REPLACED = DiagnosticCode("APP_HOST_REPLACED", DiagnosticSource.APP, "LAUNCH", "EXIT", DiagnosticSeverity.INFO)
     private const val KR_LEGACY_PATCH_MARKER = "// TYRANOR_NEXT_KRKR_LEGACY_PATCH_V1"
     private const val KR_FBF_STEAM_STUB_MARKER = "// TYRANOR_NEXT_FBF_STEAM_STUB_V1"
+    private const val KR_BASIC_PATCH_MARKER = "// TYRANOR_NEXT_KRKR_PATCH_OVERLAY_V1"
 
     /** 承载输入重映射（虚拟按键 + 手柄映射）的 Web 系引擎：旧触屏手柄数据迁移仅对这些引擎触发。 */
     private val WEB_INPUT_ENGINES = setOf(
@@ -802,7 +803,9 @@ object EngineLauncher {
             return LaunchResult.Failure.EngineLibraryPackFailed(packId)
         }
         return try {
-            val intent = buildIntent(context, game.engine, path, game, patchChoice, krSafMirror, settings).apply {
+            val intent = withContext(Dispatchers.IO) {
+                buildIntent(context, game.engine, path, game, patchChoice, krSafMirror, settings)
+            }.apply {
                 putExtra(LaunchContract.ROOT_URI, game.uri)
                 diagnostics?.attach(this)
                 cmvsToken?.let { putExtra(LaunchContract.CMVS_LAUNCH_TOKEN, it) }
@@ -1726,6 +1729,8 @@ object EngineLauncher {
                 box64Preset = winlator.box64Preset,
                 execArgs = UnityWinlatorArgs.execArgs(game.engine, winlator.screenSize),
                 save = winlator.save,
+                // 仅兼容启动器（窗口铺满时触摸坐标不修正）：只对经它启动的会话关闭铺满，其余游戏保留默认。
+                forceFullscreen = if (exeName.equals(WinlatorTextPatch.LAUNCHER_FILE, ignoreCase = true)) false else null,
             ),
         )
         if (result.success) {
@@ -2698,7 +2703,7 @@ object EngineLauncher {
         return path
     }
 
-    private data class KrPatchCleanupResult(
+    internal data class KrPatchCleanupResult(
         val patchFile: File,
         val bytes: ByteArray,
         val hadUserContent: Boolean,
@@ -2718,6 +2723,78 @@ object EngineLauncher {
         val targetConfig: File,
         val overlayConfig: File,
     )
+
+    /**
+     * 合成补丁脚本的装配计划：Steam 桩与基础补丁分别判定。
+     *
+     * - 基础补丁在强制模式或游戏没有自带 patch.tjs 内容时追加在用户内容之后；
+     * - Steam 桩只在游戏脚本/插件确实引用 `krkrsteam` 时生成，且总在用户 patch.tjs 内容之前，
+     *   避免用户 patch 顶层先访问 `Steam`；
+     * - FBF 桩沿用“存在 FBFSteamPlugin.dll 且自动/强制模式”的判定。
+     */
+    internal data class KrPatchOverlayPlan(
+        val includeBasicPatch: Boolean,
+        val includeSteamStub: Boolean,
+        val includeFbfSteamStub: Boolean,
+        val includeFontFallback: Boolean = false,
+    ) {
+        val isEmpty: Boolean get() = !includeBasicPatch && !includeSteamStub && !includeFbfSteamStub && !includeFontFallback
+    }
+
+    internal fun planKrPatchOverlay(
+        mode: String,
+        hadUserContent: Boolean,
+        hasFbfSteamPlugin: Boolean,
+        gameUsesSteam: Boolean,
+        hasFontsDirectory: Boolean = false,
+    ): KrPatchOverlayPlan {
+        if (mode == EngineSettingsStore.KR_PATCH_OVERLAY_OFF) {
+            return KrPatchOverlayPlan(includeBasicPatch = false, includeSteamStub = false, includeFbfSteamStub = false)
+        }
+        val force = mode == EngineSettingsStore.KR_PATCH_OVERLAY_FORCE
+        return KrPatchOverlayPlan(
+            includeBasicPatch = force || !hadUserContent,
+            includeSteamStub = gameUsesSteam || force,
+            includeFbfSteamStub = hasFbfSteamPlugin &&
+                (force || mode == EngineSettingsStore.KR_PATCH_OVERLAY_AUTO),
+            // 字体目录补偿独立于基础补丁：AUTO 下游戏自带 patch.tjs 时基础补丁不写，
+            // 但原生字体目录枚举仍被 NOP，必须继续补注册 fonts/。
+            includeFontFallback = hasFontsDirectory,
+        )
+    }
+
+    /**
+     * 按计划拼接 overlay：Steam 桩在前（避免用户 patch 顶层先访问 `Steam`），
+     * 用户 patch.tjs 原内容居中，FBF 桩/基础补丁/字体目录补偿在后（FBF 桩放在用户内容之后，
+     * 让用户补丁里的 Plugins.link 能先建立真实对象，守卫再决定是否兜底）。
+     * TJS2 只按 BOM 识别 UTF-16LE，为保证任意基底编码都能被正确解析，解码后统一输出 UTF-8 无 BOM。
+     */
+    internal fun composeKrPatchOverlay(baseBytes: ByteArray, charset: Charset, plan: KrPatchOverlayPlan): ByteArray {
+        if (plan.isEmpty) return baseBytes
+        val prefixText = if (plan.includeSteamStub) krSteamStubClassScript("CTyranorKrSteam", "Steam") else ""
+        val suffixText = buildString {
+            if (plan.includeFbfSteamStub) append(krFbfSteamStubScript())
+            if (plan.includeBasicPatch) append(krBasicPatchOverlayScript())
+            if (plan.includeFontFallback) append(krFontDirectoryFallbackScript())
+        }
+        val baseText = decodeKrPatchText(baseBytes, charset)
+        val combined = buildString {
+            if (prefixText.isNotEmpty()) append(prefixText).append('\n')
+            if (baseText.isNotEmpty()) append(baseText).append('\n')
+            append(suffixText)
+        }
+        return combined.toByteArray(Charsets.UTF_8)
+    }
+
+    private fun decodeKrPatchText(bytes: ByteArray, charset: Charset): String {
+        val offset = when {
+            bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() -> 2
+            bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() -> 2
+            bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte() -> 3
+            else -> 0
+        }
+        return String(bytes, offset, bytes.size - offset, charset)
+    }
 
     /**
      * 生成 KRKR 虚拟 patch.tjs overlay。
@@ -2744,30 +2821,26 @@ object EngineLauncher {
             return null
         }
         val hasSteamPlugin = rootContainsFbfSteamPlugin(root)
-        val force = mode == EngineSettingsStore.KR_PATCH_OVERLAY_FORCE
-        val includeBasicPatch = force || cleanup?.hadUserContent != true
-        val includeSteamStub = hasSteamPlugin && (force || mode == EngineSettingsStore.KR_PATCH_OVERLAY_AUTO)
-        if (!includeBasicPatch && !includeSteamStub) {
-            Log.i(TAG, "KRKR patch overlay skipped root=$engineRoot mode=$mode userPatch=true steam=false")
+        val plan = planKrPatchOverlay(
+            mode = mode,
+            hadUserContent = cleanup?.hadUserContent == true,
+            hasFbfSteamPlugin = hasSteamPlugin,
+            // SAF 镜像里 xp3/tjs 是占位文件，本地扫描必然漏判；镜像游戏保守注入受守卫保护的桩。
+            gameUsesSteam = isMirror || cachedKrkrGameUsesSteam(context, root),
+            hasFontsDirectory = isMirror || hasKrFontsDirectory(root),
+        )
+        if (plan.isEmpty) {
+            Log.i(
+                TAG,
+                "KRKR patch overlay skipped root=$engineRoot mode=$mode userPatch=${cleanup?.hadUserContent == true} " +
+                    "steam=${plan.includeSteamStub} fbfSteam=${plan.includeFbfSteamStub}",
+            )
             return null
         }
-
-        val additionsText = buildString {
-            if (includeBasicPatch) append(krBasicPatchOverlayScript())
-            if (includeSteamStub) append(krFbfSteamStubScript())
-        }
-        val baseBytes = if (force || includeSteamStub) cleanup?.bytes ?: ByteArray(0) else ByteArray(0)
+        val baseBytes = if (cleanup?.hadUserContent == true) cleanup.bytes else ByteArray(0)
         val patchCharset = detectKrPatchCharset(baseBytes)
-        val additions = additionsText.toByteArray(patchCharset)
-        if (additions.isEmpty()) return null
-
-        val output = ByteArrayOutputStream(baseBytes.size + additions.size + 4).apply {
-            if (baseBytes.isNotEmpty()) {
-                write(baseBytes)
-                write("\n".toByteArray(patchCharset))
-            }
-            write(additions)
-        }.toByteArray()
+        val output = composeKrPatchOverlay(baseBytes, patchCharset, plan)
+        if (output.isEmpty()) return null
 
         return runCatching {
             val overlayDir = File(File(context.filesDir, "krkr_patch_overlay"), GamePathUtils.safeSaveName(engineRoot))
@@ -2780,7 +2853,9 @@ object EngineLauncher {
             val target = File(root, "patch.tjs")
             Log.i(
                 TAG,
-                "KRKR patch overlay prepared root=$engineRoot mode=$mode basic=$includeBasicPatch steam=$includeSteamStub userPatch=${cleanup?.hadUserContent == true} bytes=${output.size}",
+                "KRKR patch overlay prepared root=$engineRoot mode=$mode basic=${plan.includeBasicPatch} " +
+                    "steam=${plan.includeSteamStub} fbfSteam=${plan.includeFbfSteamStub} " +
+                    "userPatch=${cleanup?.hadUserContent == true} bytes=${output.size}",
             )
             KrPatchOverlay(target, overlay, mode)
         }.onFailure { error ->
@@ -2856,7 +2931,7 @@ object EngineLauncher {
      * PR 44b6be2 曾在启动时向游戏目录 patch.tjs 自动追加 Tyranor Next 兼容脚本。
      * 这里只清理历史版本写入的精确托管块，并返回清理后的原始 patch 内容供 overlay 合成。
      */
-    private fun cleanupTyranorManagedKrPatchScript(root: File, mirrorReader: KrMirrorOverlayReader?): KrPatchCleanupResult? {
+    internal fun cleanupTyranorManagedKrPatchScript(root: File, mirrorReader: KrMirrorOverlayReader?): KrPatchCleanupResult? {
         val patch = File(root, "patch.tjs")
         if (!patch.isFile && mirrorReader == null) return null
         return runCatching {
@@ -2882,15 +2957,7 @@ object EngineLauncher {
             }
             val safBytes = (mirrored as? KrMirrorOverlayReader.Result.Content)?.bytes
             val original = safBytes ?: patch.readBytes()
-            val blocks = listOf(
-                krLegacyPatchScript(fontScale = 1.0f),
-                krFbfSteamStubScript(),
-            )
-            var cleaned = original
-            blocks.forEach { block ->
-                cleaned = removeAllByteSequences(cleaned, block.toByteArray(Charsets.UTF_8))
-                cleaned = removeAllByteSequences(cleaned, block.toByteArray(Charsets.UTF_16LE))
-            }
+            val cleaned = stripTyranorManagedKrPatchBlocks(original)
             if (safBytes == null && !cleaned.contentEquals(original)) {
                 patch.writeBytes(cleaned)
                 Log.i(TAG, "KRKR managed patch.tjs block cleaned root=${root.absolutePath} bytes=${original.size - cleaned.size}")
@@ -2929,12 +2996,208 @@ object EngineLauncher {
         }
     }
 
-    private fun krBasicPatchOverlayScript(): String = """
+    private fun krSteamScanFiles(root: File): List<File> {
+        val files = root.listFiles() ?: return emptyList()
+        return files.filter { file ->
+            if (!file.isFile) return@filter false
+            val name = file.name.lowercase(Locale.ROOT)
+            name.endsWith(".xp3") || name.endsWith(".tjs") || name.endsWith(".ks") ||
+                name.endsWith(".txt") || name.endsWith(".ini")
+        }.sortedBy { it.name }
+    }
+
+    private fun krSteamScanPatterns(): List<ByteArray> = listOf(
+        "krkrsteam".toByteArray(Charsets.UTF_8),
+        "krkrsteam".toByteArray(Charsets.UTF_16LE),
+        "krkrsteam".toByteArray(Charsets.UTF_16BE),
+    )
+
+    private fun ByteArray.containsAnySequence(patterns: List<ByteArray>, start: Int, end: Int): Boolean {
+        for (pattern in patterns) {
+            if (pattern.isEmpty()) continue
+            val max = end - pattern.size
+            var i = start
+            while (i <= max) {
+                var j = 0
+                while (j < pattern.size && lowerAscii(this[i + j]) == lowerAscii(pattern[j])) j++
+                if (j == pattern.size) return true
+                i++
+            }
+        }
+        return false
+    }
+
+    private fun lowerAscii(value: Byte): Byte {
+        val v = value.toInt() and 0xFF
+        return if (v in 0x41..0x5A) (v + 0x20).toByte() else value
+    }
+
+    /**
+     * 顶层候选文件流式扫描 krkrsteam（大小写不敏感）。大文件只扫首尾各 4MB，
+     * 避免在 UI 线程或巨量 xp3 上做全量读取；中间段引用按当前边界不覆盖。
+     */
+    private fun fileReferencesKrkrSteam(file: File): Boolean {
+        val patterns = krSteamScanPatterns()
+        val maxRange = 4L * 1024 * 1024
+        return runCatching {
+            java.io.RandomAccessFile(file, "r").use { raf ->
+                val size = raf.length()
+                if (size <= maxRange * 2) {
+                    val bytes = ByteArray(size.toInt())
+                    raf.readFully(bytes)
+                    bytes.containsAnySequence(patterns, 0, bytes.size)
+                } else {
+                    val head = ByteArray(maxRange.toInt())
+                    raf.readFully(head)
+                    if (head.containsAnySequence(patterns, 0, head.size)) return@use true
+                    raf.seek(size - maxRange)
+                    val tail = ByteArray(maxRange.toInt())
+                    raf.readFully(tail)
+                    tail.containsAnySequence(patterns, 0, tail.size)
+                }
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun hasKrFontsDirectory(root: File): Boolean =
+        root.listFiles()?.any { it.isDirectory && it.name.equals("fonts", ignoreCase = true) } == true
+
+    /**
+     * 判断游戏是否引用 krkrsteam（脚本或插件引用的文件/文本）。
+     * 仅在明确引用时注入 Steam 全局桩，避免改变完全不使用 Steam 的脚本原有的 `typeof Steam`
+     * 判断语义。结果按游戏目录顶层候选文件的名称/大小/修改时间缓存。
+     */
+    internal fun krkrGameUsesSteam(root: File): Boolean =
+        krSteamScanFiles(root).any { fileReferencesKrkrSteam(it) }
+
+    private fun cachedKrkrGameUsesSteam(context: Context, root: File): Boolean {
+        val scanFiles = krSteamScanFiles(root)
+        val signature = buildString {
+            append("v2|")
+            scanFiles.forEach { file ->
+                append(file.name).append(':').append(file.length()).append(':')
+                    .append(file.lastModified()).append('|')
+            }
+        }
+        val cacheDir = File(context.filesDir, "krkr_steam_scan")
+        val cacheFile = File(cacheDir, GamePathUtils.safeSaveName(root.absolutePath) + ".txt")
+        val cached = runCatching { cacheFile.readText() }.getOrNull()
+        if (cached != null) {
+            val separator = cached.indexOf('\n')
+            if (separator > 0 && cached.substring(separator + 1) == signature) {
+                when (cached.substring(0, separator)) {
+                    "1" -> return true
+                    "0" -> return false
+                }
+            }
+        }
+        val result = scanFiles.any { fileReferencesKrkrSteam(it) }
+        runCatching {
+            if (!cacheDir.isDirectory) cacheDir.mkdirs()
+            cacheFile.writeText((if (result) "1" else "0") + "\n" + signature)
+        }
+        return result
+    }
+
+    internal fun krBasicPatchOverlayScript(): String = buildString {
+        append("\n\n$KR_BASIC_PATCH_MARKER\n")
+        append("System.setArgument(\"-debugwin\",\"no\");\n")
+        append("Plugins.link(\"kirikiroid2.dll\");\n")
+    }
+
+    /**
+     * 原生桥接把字体目录枚举循环内对 TVPEnumFontsProc 的调用改为 NOP 后，引擎不再自动
+     * 注册 fonts/ 目录条目；这里在启动脚本阶段按完整路径补调用 System.addFont，失败不影响启动。
+     */
+    private fun krFontDirectoryFallbackScript(): String = """
         |
+        |try {
+        |var __tyranorKrFontList = Storages.dirlist(System.exePath + "fonts/");
+        |for (var __tyranorKrFontIndex = 0; __tyranorKrFontIndex < __tyranorKrFontList.length; __tyranorKrFontIndex++) {
+        |try { System.addFont(System.exePath + "fonts/" + __tyranorKrFontList[__tyranorKrFontIndex], true); } catch (__tyranorKrFontError) { }
+        |}
+        |} catch (__tyranorKrFontDirError) { }
         |
-        |// TYRANOR_NEXT_KRKR_PATCH_OVERLAY_V1
-        |System.setArgument("-debugwin","no");
-        |Plugins.link("kirikiroid2.dll");
+    """.trimMargin()
+
+    /**
+     * Kirikiri 系 Steam 游戏的兼容桩。krkrsteam.dll 缺失时 `Plugins.link` 不抛错也不会
+     * 建立 `Steam` 全局，脚本随后读取成员即报 `Member "Steam" does not exist`；FBF 移植包
+     * 读取 `FBFSteam` 全局。两类脚本共用同一成员集（含大小写变体），`getAchievement`
+     * 只有一份实现，按参数类型兼容“索引取成就对象 / 名字取布尔”两种调用约定（TJS2 不支持
+     * 同名重载）。桩按“Steam 不可用”语义实现：初始化/能力查询不假报可用，成就为空，
+     * 语言固定返回 schinese（与当前中文移植包目标一致）；仅当全局未定义（undefined/void）
+     * 时才赋值，避免覆盖用户 patch.tjs 已建立的包装对象。
+     */
+    internal fun krSteamStubClassScript(className: String, globalName: String): String = """
+        |class $className {
+        |function $className() {}
+        |function finalize() {}
+        |property initialized {
+        |getter { return false; }
+        |}
+        |property achievementsCount {
+        |getter { return 0; }
+        |}
+        |function requestInitialize() { return true; }
+        |function RequestInitialize() { return true; }
+        |function getAchievement(arg) {
+        |if (typeof arg == "Integer" || typeof arg == "Real") {
+        |return %[ach: "", name: "", achieved: false, unlocked: false, id: arg];
+        |}
+        |return false;
+        |}
+        |function GetAchievement(arg) {
+        |if (typeof arg == "Integer" || typeof arg == "Real") {
+        |return %[ach: "", name: "", achieved: false, unlocked: false, id: arg];
+        |}
+        |return false;
+        |}
+        |function getLanguage() { return "schinese"; }
+        |function GetLanguage() { return "schinese"; }
+        |function GetUserLanguage() { return "schinese"; }
+        |function getCurrentGameLanguage() { return "schinese"; }
+        |function GetCurrentGameLanguage() { return "schinese"; }
+        |function getAvailableGameLanguages() { return "schinese,english,japanese"; }
+        |function GetAvailableGameLanguages() { return "schinese,english,japanese"; }
+        |function isSteamRunning() { return false; }
+        |function IsSteamRunning() { return false; }
+        |function IsSubscribed() { return false; }
+        |function isSubscribedApp(appId) { return false; }
+        |function IsSubscribedApp(appId) { return false; }
+        |function isDLCInstalled(appId) { return false; }
+        |function IsDLCInstalled(appId) { return false; }
+        |function runCallbacks() {}
+        |function RunCallbacks() {}
+        |function getAppId() { return 0; }
+        |function GetAppID() { return 0; }
+        |function getSteamId() { return "0"; }
+        |function GetSteamID() { return "0"; }
+        |function getPersonaName() { return "Tyranor"; }
+        |function GetPersonaName() { return "Tyranor"; }
+        |function init() { return true; }
+        |function Init() { return true; }
+        |function shutdown() { return true; }
+        |function Shutdown() { return true; }
+        |function RestartAppIfNecessary(appId) { return false; }
+        |function setAchievement(name) { return false; }
+        |function SetAchievement(name) { return false; }
+        |function clearAchievement(arg) { return false; }
+        |function ClearAchievement(arg) { return false; }
+        |function IndicateAchievementProgress(name, current, max) { return false; }
+        |function StoreStats() { return false; }
+        |function ResetAllStats(achievementsToo) { return false; }
+        |function setStat(name, value) { return false; }
+        |function SetStat(name, value) { return false; }
+        |function getStat(name) { return 0; }
+        |function GetStat(name) { return 0; }
+        |function IsOverlayEnabled() { return false; }
+        |function ActivateGameOverlay(dialog) { return false; }
+        |function ActivateGameOverlayToWebPage(url) { return false; }
+        |}
+        |if (typeof global.$globalName == "undefined" || typeof global.$globalName == "void") {
+        |global.$globalName = new $className();
+        |}
         |
     """.trimMargin()
 
@@ -2983,7 +3246,14 @@ object EngineLauncher {
         return Charsets.UTF_8
     }
 
-    private fun krFbfSteamStubScript(): String = """
+    internal fun krFbfSteamStubScript(): String =
+        "\n\n$KR_FBF_STEAM_STUB_MARKER\n" + krSteamStubClassScript("CFBFSteam", "FBFSteam")
+
+    /**
+     * 1.80 及更早版本写入用户 patch.tjs 的 FBF 桩精确文本；共享桩重构后字面量已变化，
+     * 清理旧托管块时必须保留旧文本，否则升级用户的 patch.tjs 会残留旧桩并与 overlay 新桩重复。
+     */
+    private fun krLegacyFbfSteamStubScript(): String = """
         |
         |
         |$KR_FBF_STEAM_STUB_MARKER
@@ -3018,6 +3288,24 @@ object EngineLauncher {
         |global.FBFSteam = new CFBFSteam();
         |
     """.trimMargin()
+
+    /**
+     * 从用户 patch.tjs 字节中移除历史版本写入的精确托管块（旧字与当前字面量都覆盖），
+     * 不碰用户自有内容；纯字节运算，便于 JVM 回归。
+     */
+    internal fun stripTyranorManagedKrPatchBlocks(original: ByteArray): ByteArray {
+        var cleaned = original
+        val blocks = listOf(
+            krLegacyPatchScript(fontScale = 1.0f),
+            krFbfSteamStubScript(),
+            krLegacyFbfSteamStubScript(),
+        )
+        blocks.forEach { block ->
+            cleaned = removeAllByteSequences(cleaned, block.toByteArray(Charsets.UTF_8))
+            cleaned = removeAllByteSequences(cleaned, block.toByteArray(Charsets.UTF_16LE))
+        }
+        return cleaned
+    }
 
     private fun removeAllByteSequences(source: ByteArray, needle: ByteArray): ByteArray {
         if (source.isEmpty() || needle.isEmpty()) return source
@@ -3171,7 +3459,7 @@ object EngineLauncher {
         }
     }
 
-    private fun resolveGameDirectory(context: Context, game: ScanGame): String? {
+    internal fun resolveGameDirectory(context: Context, game: ScanGame): String? {
         val uriText = game.uri
         if (game.engine == EngineType.SYSTEMNNN) return SystemNnnGameDirectory.accessible(context, uriText)?.absolutePath
         if (game.engine == EngineType.ETHORNELL) {

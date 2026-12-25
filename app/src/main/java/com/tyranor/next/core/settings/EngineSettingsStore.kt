@@ -121,7 +121,7 @@ object EngineSettingsStore {
     const val KEY_WINLATOR_FALLBACK_ENGINES = "winlator_fallback_engines"
 
     /** 允许启用 Winlator 兜底的引擎；暂不包含 Unity/Kirikiri 等已有专属 Winlator 路由的引擎。 */
-    val WINLATOR_FALLBACK_ENGINE_NAMES: Set<String> = setOf("CMVS", "ETHORNELL", "ARTEMIS")
+    val WINLATOR_FALLBACK_ENGINE_NAMES: Set<String> = setOf("CMVS", "ETHORNELL", "ARTEMIS", "KIRIKIRI")
 
     /** 新安装默认：不在未确认 Winlator 可用时静默改变原生路由；由用户按引擎显式开启。 */
     val WINLATOR_FALLBACK_DEFAULT_ENGINES: Set<String> = emptySet()

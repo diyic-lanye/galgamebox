@@ -96,6 +96,7 @@ struct GameApi {
     StartupFrom startupFrom = nullptr;
     Update update = nullptr;
     bool languageCheckPatched = false;
+    bool fontDirectoryEnumBypassed = false;
 };
 
 JavaVM* gVm = nullptr;
@@ -133,8 +134,15 @@ int64_t gFirstSceneUpdateNs = 0;
 constexpr int64_t kMenuShrinkWaitNs = 1200LL * 1000LL * 1000LL;
 constexpr uint32_t kArm64RetInstruction = 0xD65F03C0;
 constexpr uint32_t kArm64SubSpPrologue = 0xD10203FF;
+constexpr uint32_t kArm64NopInstruction = 0xD503201F;
 constexpr uintptr_t kLibGameLanguageCheckOffset = 0x9235C8;
 constexpr uintptr_t kLibGame134LanguageCheckOffset = 0x90F6CC;
+constexpr uintptr_t kLibGameFontEnumCallOffset = 0x7E0F84;
+constexpr uint32_t kLibGameFontEnumCallWord = 0x94000379;    // bl 0x7E1D68
+constexpr uint32_t kLibGameFontEnumNextWord = 0x91002294;    // add x20, x20, #8
+constexpr uintptr_t kLibGame134FontEnumCallOffset = 0x7D6358;
+constexpr uint32_t kLibGame134FontEnumCallWord = 0x94000291; // bl 0x7D6D9C
+constexpr uint32_t kLibGame134FontEnumNextWord = 0x91002294; // add x20, x20, #8
 
 // 当前随包的 Kirikiri 游戏库只有 libgame.so（1.3.9）与 libgame134.so（1.3.4）。
 bool supportedGameLibrary(const char* library) {
@@ -160,9 +168,18 @@ const char* baseName(const char* path) {
     return name == nullptr ? path : name + 1;
 }
 
+struct LoadedLibrary {
+    uintptr_t base = 0;
+    uintptr_t size = 0;
+    int matches = 0;
+};
+
 struct LibraryBaseRequest {
     const char* library;
-    uintptr_t base = 0;
+    int exactMatches = 0;
+    int baseMatches = 0;
+    LoadedLibrary exact;
+    LoadedLibrary fallback;
 };
 
 int findLoadedLibraryBase(struct dl_phdr_info* info, size_t, void* data) {
@@ -170,18 +187,37 @@ int findLoadedLibraryBase(struct dl_phdr_info* info, size_t, void* data) {
     if (info == nullptr || request == nullptr || request->library == nullptr) return 0;
     const char* loaded = info->dlpi_name == nullptr ? "" : info->dlpi_name;
     if (*loaded == '\0') return 0;
-    if (std::strcmp(loaded, request->library) != 0 &&
-            std::strcmp(baseName(loaded), baseName(request->library)) != 0) {
-        return 0;
+    const bool exact = std::strcmp(loaded, request->library) == 0;
+    const bool byBase = std::strcmp(baseName(loaded), baseName(request->library)) == 0;
+    if (!exact && !byBase) return 0;
+    uintptr_t end = 0;
+    for (int i = 0; i < info->dlpi_phnum; ++i) {
+        const auto& phdr = info->dlpi_phdr[i];
+        if (phdr.p_type != PT_LOAD) continue;
+        const uintptr_t segmentEnd = static_cast<uintptr_t>(phdr.p_vaddr + phdr.p_memsz);
+        if (segmentEnd > end) end = segmentEnd;
     }
-    request->base = static_cast<uintptr_t>(info->dlpi_addr);
-    return 1;
+    LoadedLibrary loadedInfo{static_cast<uintptr_t>(info->dlpi_addr), end, 1};
+    if (exact) {
+        request->exactMatches++;
+        if (request->exactMatches == 1) request->exact = loadedInfo;
+    } else {
+        request->baseMatches++;
+        if (request->baseMatches == 1) request->fallback = loadedInfo;
+    }
+    return 0;
 }
 
-uintptr_t loadedLibraryBase(const std::string& library) {
-    LibraryBaseRequest request{library.c_str(), 0};
+LoadedLibrary findLoadedLibrary(const std::string& library) {
+    LibraryBaseRequest request{library.c_str()};
     dl_iterate_phdr(findLoadedLibraryBase, &request);
-    return request.base;
+    if (request.exactMatches == 1) return request.exact;
+    if (request.exactMatches == 0 && request.baseMatches == 1) return request.fallback;
+    return LoadedLibrary{};
+}
+
+bool loadedLibraryContains(const LoadedLibrary& loaded, uintptr_t offset, size_t bytes) {
+    return loaded.base != 0 && loaded.size >= offset && loaded.size - offset >= bytes;
 }
 
 bool patchCode32(uintptr_t address, uint32_t value) {
@@ -222,14 +258,16 @@ bool installLanguageCheckBypass(GameApi& api) {
         return false;
     }
 
-    const uintptr_t base = loadedLibraryBase(api.library);
-    if (base == 0) {
+    const LoadedLibrary loaded = findLoadedLibrary(api.library);
+    if (!loadedLibraryContains(loaded, offset, sizeof(uint32_t))) {
         __android_log_print(ANDROID_LOG_WARN, kTag,
-                            "language check bypass skipped: library base not found for %s",
-                            api.library.c_str());
+                            "language check bypass skipped: mapping not unique or too small for %s base=%p size=0x%lx offset=0x%lx",
+                            name, reinterpret_cast<void*>(loaded.base),
+                            static_cast<unsigned long>(loaded.size),
+                            static_cast<unsigned long>(offset));
         return false;
     }
-    const uintptr_t address = base + offset;
+    const uintptr_t address = loaded.base + offset;
     const uint32_t before = __atomic_load_n(reinterpret_cast<uint32_t*>(address), __ATOMIC_ACQUIRE);
     if (before == kArm64RetInstruction) {
         api.languageCheckPatched = true;
@@ -252,22 +290,93 @@ bool installLanguageCheckBypass(GameApi& api) {
     return api.languageCheckPatched;
 }
 
+// TVPInitFontNames 在启动早期（TVPCurrentMedia 尚未建立）遍历字体目录，把目录项的
+// 裸文件名交给 TVPEnumFontsProc；裸名走 NormalizeStorageName 时 media 为空，
+// 会抛出 Not supported media type ""，表现为带 fonts/ 目录的游戏无法启动。
+// 目录枚举循环不检查 TVPEnumFontsProc 的返回值，把循环内的 BL 改为 NOP 可跳过
+// fonts/ 目录条目的自动注册。该版本引擎在修复前遇到 fonts/ 目录必然抛异常，
+// 因此以放弃自动扫描换取可启动：游戏根 default.ttf、APK 资产默认字体与脚本
+// System.addFont 加载的字体不受影响。补丁按固定偏移并校验 BL 与后继循环指令字，
+// 不匹配时保留原逻辑，避免未来换库时误伤无关调用。
+bool installFontDirectoryEnumBypass(GameApi& api) {
+    if (api.fontDirectoryEnumBypassed || api.library.empty()) return api.fontDirectoryEnumBypassed;
+    const char* name = baseName(api.library.c_str());
+    uintptr_t offset = 0;
+    uint32_t expectedCall = 0;
+    uint32_t expectedNext = 0;
+    if (std::strcmp(name, "libgame.so") == 0) {
+        offset = kLibGameFontEnumCallOffset;
+        expectedCall = kLibGameFontEnumCallWord;
+        expectedNext = kLibGameFontEnumNextWord;
+    } else if (std::strcmp(name, "libgame134.so") == 0) {
+        offset = kLibGame134FontEnumCallOffset;
+        expectedCall = kLibGame134FontEnumCallWord;
+        expectedNext = kLibGame134FontEnumNextWord;
+    } else {
+        return false;
+    }
+
+    const LoadedLibrary loaded = findLoadedLibrary(api.library);
+    if (!loadedLibraryContains(loaded, offset, 2 * sizeof(uint32_t))) {
+        __android_log_print(ANDROID_LOG_WARN, kTag,
+                            "font directory enum bypass skipped: mapping not unique or too small for %s base=%p size=0x%lx offset=0x%lx",
+                            name, reinterpret_cast<void*>(loaded.base),
+                            static_cast<unsigned long>(loaded.size),
+                            static_cast<unsigned long>(offset));
+        return false;
+    }
+    const uintptr_t address = loaded.base + offset;
+    auto* callSlot = reinterpret_cast<uint32_t*>(address);
+    const uint32_t before = __atomic_load_n(callSlot, __ATOMIC_ACQUIRE);
+    const uint32_t next = __atomic_load_n(callSlot + 1, __ATOMIC_ACQUIRE);
+    if (before == kArm64NopInstruction) {
+        if (next != expectedNext) {
+            __android_log_print(ANDROID_LOG_WARN, kTag,
+                                "font directory enum bypass next word mismatch after nop %s offset=0x%lx next=0x%08x expected=0x%08x",
+                                name, static_cast<unsigned long>(offset), next, expectedNext);
+            return false;
+        }
+        api.fontDirectoryEnumBypassed = true;
+        __android_log_print(ANDROID_LOG_INFO, kTag,
+                            "font directory enum bypass already active %s offset=0x%lx",
+                            name, static_cast<unsigned long>(offset));
+        return true;
+    }
+    if (before != expectedCall || next != expectedNext) {
+        __android_log_print(ANDROID_LOG_WARN, kTag,
+                            "font directory enum bypass signature mismatch %s offset=0x%lx before=0x%08x next=0x%08x",
+                            name, static_cast<unsigned long>(offset), before, next);
+        return false;
+    }
+    api.fontDirectoryEnumBypassed = patchCode32(address, kArm64NopInstruction);
+    __android_log_print(api.fontDirectoryEnumBypassed ? ANDROID_LOG_INFO : ANDROID_LOG_ERROR, kTag,
+                        "font directory enum bypass %s %s offset=0x%lx address=%p",
+                        api.fontDirectoryEnumBypassed ? "installed" : "failed",
+                        name, static_cast<unsigned long>(offset), reinterpret_cast<void*>(address));
+    return api.fontDirectoryEnumBypassed;
+}
+
 bool resolveGameLocked(const char* library) {
     if (!supportedGameLibrary(library)) {
         __android_log_print(ANDROID_LOG_ERROR, kTag, "unsupported game library: %s",
-                            library == nullptr ? "(null)" : library);
+                            library == nullptr ? "(null)" : baseName(library));
         return false;
     }
     if (gGame.handle != nullptr) {
-        if (gGame.library == library) return true;
+        if (gGame.library == library) {
+            // 首次安装若因时机或 mprotect 失败，后续 initialize/launch 仍应补上补丁。
+            if (!gGame.languageCheckPatched) installLanguageCheckBypass(gGame);
+            if (!gGame.fontDirectoryEnumBypassed) installFontDirectoryEnumBypass(gGame);
+            return true;
+        }
         __android_log_print(ANDROID_LOG_ERROR, kTag, "refusing to switch game library %s -> %s",
-                            gGame.library.c_str(), library);
+                            baseName(gGame.library.c_str()), baseName(library));
         return false;
     }
 
     void* handle = dlopen(library, RTLD_NOW | RTLD_LOCAL);
     if (handle == nullptr) {
-        __android_log_print(ANDROID_LOG_ERROR, kTag, "dlopen %s failed: %s", library, dlerror());
+        __android_log_print(ANDROID_LOG_ERROR, kTag, "dlopen %s failed: %s", baseName(library), dlerror());
         return false;
     }
     auto getScene = reinterpret_cast<GetScene>(dlsym(handle, kGetSceneSymbol));
@@ -275,7 +384,7 @@ bool resolveGameLocked(const char* library) {
     auto update = reinterpret_cast<Update>(dlsym(handle, kUpdateSymbol));
     if (getScene == nullptr || startupFrom == nullptr || update == nullptr) {
         __android_log_print(ANDROID_LOG_ERROR, kTag,
-                            "required KRKR symbols missing in %s scene=%p startup=%p update=%p error=%s", library,
+                            "required KRKR symbols missing in %s scene=%p startup=%p update=%p error=%s", baseName(library),
                             reinterpret_cast<void*>(getScene), reinterpret_cast<void*>(startupFrom),
                             reinterpret_cast<void*>(update), dlerror());
         dlclose(handle);
@@ -287,7 +396,9 @@ bool resolveGameLocked(const char* library) {
     gGame.startupFrom = startupFrom;
     gGame.update = update;
     installLanguageCheckBypass(gGame);
-    __android_log_print(ANDROID_LOG_INFO, kTag, "initialized %s scene=%p startup=%p update=%p", library,
+    installFontDirectoryEnumBypass(gGame);
+    __android_log_print(ANDROID_LOG_INFO, kTag, "initialized %s scene=%p startup=%p update=%p",
+                        baseName(library),
                         reinterpret_cast<void*>(getScene), reinterpret_cast<void*>(startupFrom),
                         reinterpret_cast<void*>(update));
     return true;

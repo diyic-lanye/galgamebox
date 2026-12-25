@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +32,8 @@ import com.tyranor.next.core.settings.EngineSettingsStore
 import com.tyranor.next.core.settings.PerGameSettingsStore
 import com.tyranor.next.ui.common.AppAlertDialog
 import com.tyranor.next.ui.common.AppRadioRow
+import com.tyranor.next.ui.common.NoRippleTextButton
+import com.tyranor.next.ui.common.TextGarbleGuideDialog
 import com.tyranor.next.ui.common.DialogActionButton
 import com.tyranor.next.ui.common.DialogActionRole
 import com.tyranor.next.ui.common.notice.AppNotice
@@ -54,10 +55,12 @@ internal fun TextConfigDialog(
     game: ScanGame,
     onDismiss: () -> Unit,
     onSaved: () -> Unit,
+    onLaunchFileChanged: (String?) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val spec = engineEncodingSpec(game.engine)
+    var showGarbleGuide by remember(game.uri) { mutableStateOf(false) }
     var loading by remember(game.uri) { mutableStateOf(true) }
     var saving by remember(game.uri) { mutableStateOf(false) }
     var language by remember(game.uri) { mutableStateOf(GameTextLanguage.UNKNOWN) }
@@ -67,7 +70,7 @@ internal fun TextConfigDialog(
     var autoWinlatorLocale by remember(game.uri) { mutableStateOf("") }
     val savedMessage = stringResource(R.string.text_fix_saved)
 
-    LaunchedEffect(game.uri) {
+    LaunchedEffect(game.uri, game.launchFile) {
         val loaded = withContext(Dispatchers.IO) {
             val currentEngineEncoding = when {
                 spec == null -> null
@@ -180,15 +183,19 @@ internal fun TextConfigDialog(
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
-                    TextButton(
+                    NoRippleTextButton(
+                        text = stringResource(R.string.text_fix_autofix),
                         onClick = {
                             winlatorLocale = autoWinlatorLocale.takeIf { it.isNotBlank() }
                             engineEncoding = recommendedEncoding(spec, language)
                         },
                         modifier = Modifier.padding(top = 2.dp),
-                    ) {
-                        Text(stringResource(R.string.text_fix_autofix))
-                    }
+                    )
+                    NoRippleTextButton(
+                        text = stringResource(R.string.text_garble_guide_button),
+                        onClick = { showGarbleGuide = true },
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                     Text(
                         stringResource(R.string.text_fix_winlator_locale),
                         style = MaterialTheme.typography.titleSmall,
@@ -270,6 +277,14 @@ internal fun TextConfigDialog(
             ),
         ),
     )
+
+    if (showGarbleGuide) {
+        TextGarbleGuideDialog(
+            game = game,
+            onDismiss = { showGarbleGuide = false },
+            onLaunchFileChanged = onLaunchFileChanged,
+        )
+    }
 }
 
 private data class TextDialogLoad(

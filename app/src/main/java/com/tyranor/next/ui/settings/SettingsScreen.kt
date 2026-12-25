@@ -99,6 +99,7 @@ import com.tyranor.next.ui.common.AppSecondaryTopBar
 import com.tyranor.next.ui.common.AppTopBar
 import com.tyranor.next.ui.common.CoachAnchor
 import com.tyranor.next.ui.common.SettingsEntryCard
+import com.tyranor.next.ui.common.TextGarbleGuideDialog
 import com.tyranor.next.ui.common.coachAnchor
 import com.tyranor.next.ui.common.BottomInsetSpacer
 import com.tyranor.next.ui.common.ByteFormats
@@ -192,6 +193,7 @@ fun SettingsScreen(
     var updateDownloadJob by remember { mutableStateOf<Job?>(null) }
     var showGroupDialog by remember { mutableStateOf(false) }
     var showEnvironmentCheck by remember { mutableStateOf(false) }
+    var showTextGarbleGuide by remember { mutableStateOf(false) }
     var showScanDirs by rememberSaveable { mutableStateOf(false) }
     var scanDirs by remember { mutableStateOf(emptyList<String>()) }
     val resourceCleanup: SystemNnnCleanupViewModel = viewModel()
@@ -434,6 +436,14 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_cover_scraper),
                         iconRes = R.drawable.ic_game_cover,
                         onClick = { startActivityWithPageTransition(ctx, CoverScraperSettingsActivity.createIntent(ctx)) },
+                    )
+                }
+                item {
+                    SettingsEntryCard(
+                        modifier = Modifier.staggeredEntrance(2),
+                        title = stringResource(R.string.settings_text_garble_guide),
+                        iconRes = R.drawable.ic_settings_app,
+                        onClick = { showTextGarbleGuide = true },
                     )
                 }
                 item {
@@ -728,6 +738,10 @@ fun SettingsScreen(
 
     if (showEnvironmentCheck) {
         EnvironmentCheckDialog(onDismiss = { showEnvironmentCheck = false })
+    }
+
+    if (showTextGarbleGuide) {
+        TextGarbleGuideDialog(onDismiss = { showTextGarbleGuide = false })
     }
 
     val update = updateAvailable
@@ -2095,6 +2109,12 @@ internal fun WinlatorGlobalSettingsCard(
             summary = stringResource(R.string.engine_settings_winlator_fallback_artemis_summary),
             checked = "ARTEMIS" in winlator.fallbackEngines,
             onCheckedChange = { setFallback("ARTEMIS", it) },
+        )
+        SwitchPreference(
+            title = stringResource(R.string.engine_settings_winlator_fallback_kirikiri_title),
+            summary = stringResource(R.string.engine_settings_winlator_fallback_kirikiri_summary),
+            checked = "KIRIKIRI" in winlator.fallbackEngines,
+            onCheckedChange = { setFallback("KIRIKIRI", it) },
         )
         val noteColor = if (com.tyranor.next.theme.LocalShelfBookLeaf.current) {
             com.tyranor.next.theme.CurrentBookPaperPalette.inkSecondary

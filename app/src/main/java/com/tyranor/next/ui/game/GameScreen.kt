@@ -1973,6 +1973,10 @@ internal fun GameActions(
             game = game,
             onDismiss = { showTextConfigDialog = false },
             onSaved = { showTextConfigDialog = false },
+            onLaunchFileChanged = { name ->
+                val updater = onGameLaunchFileUpdated
+                if (updater != null) updater(game.uri, name) else onGameUpdated(game.copy(launchFile = name))
+            },
         )
     }
 

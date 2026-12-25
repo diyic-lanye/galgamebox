@@ -1,3 +1,5 @@
+> **GalgameBox**（[项目主页](https://github.com/DIYIC-lanye/galgamebox)）是基于 [SIRENA-Core/Tyranor-Next](https://github.com/SIRENA-Core/Tyranor-Next) 修改的非官方分支（基线 beta-1.80 / `4a61328`，GPL-2.0）；保留上游多引擎模拟内核，增强 Windows Galgame 支持与中文乱码修复。相关仓库：[Winlator 分支](https://github.com/DIYIC-lanye/galgamebox-winlator) · [环境包源码](https://github.com/DIYIC-lanye/galgamebox-environment)。安装包见 [Releases](https://github.com/DIYIC-lanye/galgamebox/releases)。许可见 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
 <p align="center">
   <img src="screenshots/index1.png" alt="Tyranor Next" width="900" />
 </p>
@@ -5,6 +7,7 @@
 <p align="center">
   一款安卓原生的多内核模拟器 - 具体功能与兼容边界见 <a href="SPEC.md">SPEC.md</a>。
 </p>
+
 
 <p align="center">
   <img src="https://img.shields.io/badge/QQ%E7%BE%A4-364439133-1EBAFC" alt="QQ群">
@@ -47,6 +50,15 @@
 <a href="https://github.com/SIRENA-Core/Tyranor-Next/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=SIRENA-Core/Tyranor-Next" />
 </a>
+
+## GalgameBox 相对上游的改动与优势
+
+- **Winlator 外置环境定制**：环境包内置 13 个运行时（Winlator-CN、MAGES/Impacto、Minori、Ren'Py 7.7.1/8.6、AGE、EasyRPG、ShiinaRio、YU-RIS、Godot 3/4、RPG Maker、Ruffle），一键安装缺失组件；Winlator 分支默认 35 FPS 限帧、1080p force-fit，修复触摸落点与 force-fit 聚焦/命中。
+- **PC 游戏自动收录与兜底**：未知 Windows 游戏自动收录为 PC 并优先中文补丁 exe；CMVS / BGI / Artemis / Kirikiri 可在设置中开启 Winlator 兜底；新一代 Kirikiri（`.xp3.sig`）自动走 Winlator。
+- **文字乱码通解**：自动识别中/英/日/韩文本环境并匹配 Winlator locale 与内置引擎编码；单游戏「文字乱码修复」窗口可覆盖语言、编码、字体并显示生效配置与冲突；软件内「乱码原因与修复表」列出 8 类常见乱码与处理方法；Winlator 下 BGI 汉化补丁钩子失效可用「兼容启动器」（`gb_launcher.exe` + `shim.dll`）解决，不改原文件、可随时卸载。
+- **Kirikiri 原生兼容**：修复游戏 `fonts/` 目录字体枚举导致的 `Not supported media type ""`；补齐缺失 `krkrsteam.dll` 时的 Steam 桩；Kirikiri 可切换 Winlator 强制兜底。
+- **天玑 / Mali 优化**：抽屉景深改用颜色矩阵修复 Mali GPU 上条目变黑；内置帧循环与 Kirikiri 默认 35 FPS 上限。
+- **诊断与启动体验**：启动失败原因分类与解决方法、异常退出报告、单游戏切换引擎、环境依赖检查与诊断日志导出。
 
 ## 支持范围
 
@@ -102,6 +114,8 @@
 - Artemis 官方内核遇到黑屏、提示缺少 brandlogo 或没有标题画面时，可在单游戏设置里执行「引擎设置 → 添加基础补丁」；补丁会解出启动脚本和 `pc/` 下的常见图片（png/jpg/jpeg/bmp/webp），并保留已有的松散脚本与图片。也可以把该游戏的自动补丁设为自动，启动时自动补齐；旧版补丁目录升级后会再自动补一次。
 - CMVS / Ethornell (BGI) / Artemis 若原生宿主启动失败，可在 Winlator 全局引擎设置中开启对应的 Winlator 强制兜底；默认关闭；XRING O1 上 CMVS 默认开启，其他设备默认关闭。开启后直接由 Winlator 启动，不先尝试原生宿主；未安装 Winlator 时自动保留原生宿主。BGI 中文补丁包会按根 exe 名或 ENIGMA 标记自动识别并兜底；BGI 开关的作用是强制所有 BGI（含日文原版）走 Winlator。兜底解析使用 Winlator 全局设置（带外置模块的引擎也不会跳过），不使用逐游戏 Winlator 覆盖；XRING O1 上 CMVS/Artemis 兜底默认 Vortek+Zink + DXVK。兜底会优先选择中文 exe（CMVS 的 `cmvs32_CHS.exe`，BGI 的 `chs` / `cn` / `zh` 后缀），Artemis 默认使用 `ja_JP.UTF-8`；兜底会话的存档由 Winlator 容器管理，App 的存档管理与 WebDAV 不同步该容器内存档。
 - 内置宿主 FVP、Siglus、Ethornell / BGI、Sena / SoftPAL 与 Framebuffer（RealLive / AVG32 / UK2）的帧循环按平均约 35 FPS 上限节流；KiriKiri（仅 Kirikiroid2 内核）默认 FPS 限制为 35，可选 60 / 45 / 30 / 15；EasyRPG 与 YU-RIS 默认帧率上限也设为 35，但仍可调高。其他内置宿主（ONS、XSystem35 / 4、SystemNNN、Tyrano / RPG Maker 网页宿主、Artemis、CMVS）、全部外置模块、模拟器与 Winlator 路径不在本上限内，需由各自宿主/运行库继续实现。
+
+- 文字乱码：游戏详情 →「文字修复」可为单个游戏设置 Winlator 语言和引擎编码；「文字乱码修复」窗口内与设置页「文字乱码修复指引」提供「乱码原因与修复表」。若汉化补丁在电脑正常、Winlator 下菜单变英文或正文仍是日文/乱码，可在同一窗口安装「兼容启动器」：只新增启动器与注入文件，不改动游戏原文件和存档，可随时卸载还原；安装后需要重新启动游戏。
 
 ### 诊断日志
 

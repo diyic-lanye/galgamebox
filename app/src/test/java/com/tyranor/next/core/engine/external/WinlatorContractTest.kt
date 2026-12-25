@@ -122,6 +122,28 @@ class WinlatorContractTest {
         }
     }
 
+    /** forceFullscreen 显式下发时走 overrides；未指定保持不发送。 */
+    @Test
+    fun forceFullscreenIsSentThroughOverridesOnlyWhenSpecified() {
+        assertFalse(
+            WinlatorContract.extras(WinlatorContract.LaunchOptions())
+                .containsKey(WinlatorContract.EXTRA_OVERRIDES),
+        )
+
+        val disabled = WinlatorContract.extras(
+            WinlatorContract.LaunchOptions(forceFullscreen = false),
+        )
+        val overrides = JSONObject(disabled[WinlatorContract.EXTRA_OVERRIDES] as String)
+        assertEquals("0", overrides.getString(WinlatorContract.OVERRIDE_FORCE_FULLSCREEN))
+
+        val enabled = WinlatorContract.extras(
+            WinlatorContract.LaunchOptions(forceFullscreen = true, box64Preset = "PERFORMANCE"),
+        )
+        val enabledOverrides = JSONObject(enabled[WinlatorContract.EXTRA_OVERRIDES] as String)
+        assertEquals("1", enabledOverrides.getString(WinlatorContract.OVERRIDE_FORCE_FULLSCREEN))
+        assertEquals("PERFORMANCE", enabledOverrides.getString(WinlatorContract.OVERRIDE_BOX64_PRESET))
+    }
+
     /** 旧选项不覆盖容器渲染器，即使同时指定 Box64 预设。 */
     @Test
     fun legacyWrappersDoNotOverrideTheContainerRenderer() {
